@@ -20,32 +20,65 @@ local screenOk, screen = pcall(function()
 end)
 if screenOk then loading = screen; shared.MeowClientLoading = screen
 else warn('[MeowClient] Loading screen unavailable: '..tostring(screen)) end
+local function fetchVerified(rel, hash)
+	local failure
+	for attempt = 1, 3 do
+		if loading and loading.Status then loading:Status('Downloading', rel) end
+		local ok, body = pcall(function()
+			local value = source.Fetch(rel)
+			assert(not hash or source.Hash(value) == hash, 'MeowClient download failed verification: '..rel)
+			return value
+		end)
+		if ok then return body end
+		failure = body
+		if attempt < 3 then task.wait(attempt * 5) end
+	end
+	error('MeowClient download failed after 3 attempts: '..rel..'\n'..tostring(failure), 0)
+end
 local http = game:GetService('HttpService')
 if source.Base and not shared.VapeDeveloper then
-	local manifestBody = source.Fetch('contents.json')
+	local manifestBody = fetchVerified('contents.json')
 	local manifest = http:JSONDecode(manifestBody)
 	local previous = {}
 	pcall(function() previous = http:JSONDecode(readfile('MeowClient/profiles/source-index.json')) end)
 	if type(previous) ~= 'table' then previous = {} end
 	local index = {}
+	local function saveIndex()
+		source.Ensure('MeowClient/profiles')
+		writefile('MeowClient/profiles/source-index.json', http:JSONEncode(index))
+	end
 	for position, entry in manifest.files do
 		local rel, hash = entry[1], entry[3]
 		local path = 'MeowClient/'..rel
-		if not rel:match('^profiles/') or not isfile(path) then
-			if previous[rel] ~= hash or not isfile(path) then
-				local body = source.Fetch(rel)
-				assert(source.Hash(body) == hash, 'MeowClient download failed verification: '..rel)
+		if loading and loading.Status then loading:Status('Checking', rel) end
+		local present = isfile(path)
+		if not rel:match('^profiles/') or not present then
+			local current = present and previous[rel] == hash
+			if present and not current then
+				local ok, body = pcall(readfile, path)
+				current = ok and source.Hash(body) == hash
+			end
+			if not current then
+				local ok, body = pcall(fetchVerified, rel, hash)
+				if not ok then
+					saveIndex()
+					error(body, 0)
+				end
 				source.Ensure(path:match('^(.*)/[^/]+$'))
 				writefile(path, body)
 			end
 		end
 		index[rel] = hash
+		if position % 20 == 0 then saveIndex() end
 		if loading then loading:Set('files', position, #manifest.files) end
 	end
-	writefile('MeowClient/profiles/source-index.json', http:JSONEncode(index))
+	saveIndex()
 	writefile('MeowClient/contents.json', manifestBody)
 end
-if loading then loading:Set('files', 1, 1) end
+if loading then
+	loading:Set('files', 1, 1)
+	if loading.Status then loading:Status('Starting MeowClient...') end
+end
 local args = table.pack(...)
 local ok, result = xpcall(function()
 	return assert(loadstring(source.Read('main.lua'), 'MeowClient main'))(table.unpack(args, 1, args.n))

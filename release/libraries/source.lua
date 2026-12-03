@@ -21,6 +21,8 @@ end
 function source.Fetch(path)
 	assert(source.Base, 'Missing MeowClient file: '..path..'. Install the complete client or set shared.MascotV4SourceUrl to your hosted build URL.')
 	local encoded = relative(path):gsub('[^%w%-%._~/]', function(char) return string.format('%%%02X', char:byte()) end)
+	local loading = shared.MeowClientLoading
+	if loading and loading.Active and loading.Status then loading:Status('Downloading', path) end
 	local body = game:HttpGet(source.Base..encoded, true)
 	assert(type(body) == 'string' and body ~= '' and not body:lower():match('^%s*<!doctype') and not body:match('^%s*404'), 'Could not fetch MeowClient file: '..path)
 	return body

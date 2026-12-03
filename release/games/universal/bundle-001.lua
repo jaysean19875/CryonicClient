@@ -600,12 +600,25 @@ run(function()
 			return service[key]
 		end)
 	end
+	local tagCache = 'MeowClient/profiles/chat-tags-cache.json'
+	local cacheOk, cachedTags = pcall(readfile, tagCache)
+	local hasCachedTags = cacheOk and tags:Load(cachedTags)
+	if hasCachedTags and entitylib and entitylib.refresh then entitylib.refresh() end
 	vape:Clean(task.spawn(function()
-		local ok, body = pcall(game.HttpGet, game, 'https://codeberg.org/Mascot/MeowClientTags/raw/branch/main/chat-tags.json', true)
-		if ok and tags.Active and tags:Load(body) then
-			if entitylib and entitylib.refresh then entitylib.refresh() end
-		elseif tags.Active then
-			warn('[MeowClient] Chat tags could not be loaded; continuing without hosted tags.')
+		for attempt = 1, 3 do
+			if not tags.Active then return end
+			local ok, body = pcall(game.HttpGet, game, 'https://codeberg.org/Mascot/MeowClientTags/raw/branch/main/chat-tags.json', true)
+			if not tags.Active then return end
+			if ok and tags:Load(body) then
+				pcall(writefile, tagCache, body)
+				if entitylib and entitylib.refresh then entitylib.refresh() end
+				return
+			end
+			if attempt < 3 then task.wait(attempt * 10) end
+		end
+		if tags.Active then
+			warn(hasCachedTags and '[MeowClient] Hosted chat tags unavailable; using the saved tag list.'
+				or '[MeowClient] Hosted chat tags unavailable and no saved tag list exists. Try again after the host rate limit clears.')
 		end
 	end))
 end)

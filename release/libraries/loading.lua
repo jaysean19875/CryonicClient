@@ -1,9 +1,16 @@
 return function(source)
 	local loading = {Active = true, Progress = 0, Shown = 0, Stages = {}, Packs = {}, Sources = {}}
 	local weights = {files = 0.15, sources = 0.2, gui = 0.1, modules = 0.5, config = 0.05}
-	local gui, fill, logo, background, connection, center, limit
+	local gui, fill, logo, background, connection, center, limit, status
 	local started = os.clock()
 	local services = game:GetService('RunService')
+
+	function loading:Status(action, path)
+		if not self.Active then return end
+		local name = path and path:gsub('\\', '/'):match('([^/]+)$')
+		self.CurrentStatus = action..(name and (' '..name) or '')
+		if status then status.Text = self.CurrentStatus end
+	end
 
 	function loading:Set(stage, done, total)
 		if not self.Active or not weights[stage] then return end
@@ -42,6 +49,7 @@ return function(source)
 		if not pack or not self.Active then return end
 		if pack.Current then pack.Done[pack.Current] = true end
 		pack.Current = name
+		self:Status('Loading', name)
 		self:UpdatePacks()
 		local now = os.clock()
 		if not self.LastYield or now - self.LastYield >= 1 / 60 then
@@ -69,6 +77,7 @@ return function(source)
 	function loading:Finish()
 		if not self.Active or self.Finishing then return end
 		self.Finishing = true
+		self:Status('Ready')
 		self.Progress = 1
 		task.delay(0.3, function()
 			if not self.Active then return end
@@ -89,6 +98,7 @@ return function(source)
 		self.Opacity = opacity
 		if background then background.BackgroundTransparency = 1 - opacity * 0.7 end
 		if logo then logo.ImageTransparency = 1 - opacity end
+		if status then status.TextTransparency = 1 - opacity end
 		if self.Track then self.Track.BackgroundTransparency = 1 - opacity * 0.8 end
 		if fill then fill.BackgroundTransparency = 1 - opacity end
 	end
@@ -151,6 +161,20 @@ return function(source)
 		fill.BackgroundColor3 = Color3.fromRGB(115, 205, 255)
 		fill.BackgroundTransparency = 1
 		fill.Parent = track
+		status = Instance.new('TextLabel')
+		status.Name = 'DownloadStatus'
+		status.BackgroundTransparency = 1
+		status.Position = UDim2.new(0.1, 0, 0.95, 13)
+		status.Size = UDim2.new(0.8, 0, 0, 22)
+		status.Font = Enum.Font.Gotham
+		status.TextSize = 14
+		status.TextColor3 = Color3.fromRGB(215, 221, 230)
+		status.TextTransparency = 1
+		status.TextXAlignment = Enum.TextXAlignment.Center
+		status.TextTruncate = Enum.TextTruncate.AtEnd
+		status.RichText = false
+		status.Text = 'Preparing MeowClient...'
+		status.Parent = center
 		gui.Parent = parent
 		connection = services.RenderStepped:Connect(function(dt) loading:Step(dt) end)
 	end)
