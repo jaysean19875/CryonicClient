@@ -39,6 +39,27 @@ local http = game:GetService('HttpService')
 if source.Base and not shared.VapeDeveloper then
 	local manifestBody = fetchVerified('contents.json')
 	local manifest = http:JSONDecode(manifestBody)
+	if manifest.startup and manifest.downloadBundles then
+		-- Upgrade the cached bootstrap before using the new installer protocol.
+		local sourceEntry
+		for _, entry in manifest.files do if entry[1] == 'libraries/source.lua' then sourceEntry = entry break end end
+		if sourceEntry and (not source.Configure or source.Hash(readfile(libraryPath)) ~= sourceEntry[3]) then
+			writefile(libraryPath, fetchVerified('libraries/source.lua', sourceEntry[3]))
+			source = assert(loadstring(readfile(libraryPath), 'MeowClient source'))()
+		end
+		source.Configure(manifest)
+		writefile('MeowClient/contents.json', manifestBody)
+		local files = source.StartupFiles(game.PlaceId, game.GameId)
+		source.PlanDownloads(files)
+		for position, rel in files do
+			if loading and loading.Status then loading:Status('Checking', rel) end
+			local ok, err = pcall(source.Read, rel)
+			if not ok then source.FlushIndex(); error(err, 0) end
+			if position % 20 == 0 then source.FlushIndex(); task.wait() end
+			if loading then loading:Set('files', position, #files) end
+		end
+		source.FlushIndex()
+	else
 	local previous = {}
 	pcall(function() previous = http:JSONDecode(readfile('MeowClient/profiles/source-index.json')) end)
 	if type(previous) ~= 'table' then previous = {} end
@@ -99,6 +120,7 @@ if source.Base and not shared.VapeDeveloper then
 		if loading then loading:Set('files', position, #manifest.files) end
 	end
 	saveIndex()
+	end
 	writefile('MeowClient/contents.json', manifestBody)
 end
 if loading then

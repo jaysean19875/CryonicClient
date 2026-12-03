@@ -15,22 +15,9 @@ local isfile = isfile
 		return suc and res ~= nil and res ~= ''
 	end
 local function downloadFile(path, func)
-	if not isfile(path) then
-		local suc, res = pcall(function()
-			if type(shared.AetherV2FetchSource) == 'function' then
-				return shared.AetherV2FetchSource(path)
-			end
-			return shared.MascotV4Source.Read(path)
-		end)
-		if not suc or res == '404: Not Found' then
-			error(res)
-		end
-		if path:sub(-4) == '.lua' then
-			res = '--This watermark is used to delete the file if its cached, remove it to make the file persist after vape updates.\n'.. res
-		end
-		writefile(path, res)
-	end
-	return (func or readfile)(path)
+	local fetch = shared.AetherV2FetchSource
+	local body = type(fetch) == 'function' and fetch(path) or shared.MascotV4Source.Read(path)
+	return func and func(path) or body
 end
 local run = function(func)
 	local success, result = xpcall(func, debug and debug.traceback or tostring)

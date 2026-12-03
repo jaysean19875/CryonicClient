@@ -42,23 +42,148 @@ function source.Hash(body)
 	return string.format('%08x', hash)
 end
 
+local entries, bundles, loadedBundles, pendingBundles, checked, index = {}, {}, {}, {}, {}, {}
+local bundleUse = {}
+local http
+local function service()
+	http = http or game:GetService('HttpService')
+	return http
+end
+function source.FlushIndex()
+	if not source.Base then return end
+	source.Ensure(source.Root..'profiles')
+	writefile(source.Root..'profiles/source-index.json', service():JSONEncode(index))
+end
+function source.Configure(manifest)
+	source.Manifest = manifest
+	bundleUse = {}
+	entries, bundles, loadedBundles, pendingBundles, checked = {}, {}, {}, {}, {}
+	for _, entry in manifest.files or {} do entries[entry[1]] = entry end
+	for _, bundle in manifest.downloadBundles or {} do
+		for _, rel in bundle.files do bundles[rel] = bundle end
+	end
+	local ok, saved = pcall(function() return service():JSONDecode(readfile(source.Root..'profiles/source-index.json')) end)
+	index = ok and type(saved) == 'table' and saved or {}
+end
+function source.GameFolder(place, universe)
+	local aliases = source.Manifest and source.Manifest.startup and source.Manifest.startup.aliases or {}
+	if aliases[tostring(place)] then return tostring(aliases[tostring(place)]) end
+	if universe == 2619619496 then return (place == 6872265039 or place == 16008862571) and '6872265039' or '6872274481' end
+	if universe == 7534782259 then return '71480482338212' end
+	if universe == 3258873704 then return '8768229691' end
+	return tostring(place)
+end
+function source.StartupFiles(place, universe)
+	local plan = source.Manifest.startup
+	local files = table.clone(plan.common)
+	if not shared.VapeIndependent then
+		for _, rel in plan.games[source.GameFolder(place, universe)] or {} do table.insert(files, rel) end
+	end
+	return files
+end
+function source.PlanDownloads(files)
+	local needs = {}
+	for _, rel in files do
+		local entry, bundle = entries[rel], bundles[rel]
+		if not entry or not bundle then continue end
+		local current = isfile(source.Root..rel) and index[rel] == entry[3]
+		if not current then
+			local ok, body = pcall(readfile, source.Root..rel)
+			current = ok and type(body) == 'string' and source.Hash(body) == entry[3]
+		end
+		if current then checked[rel], index[rel] = entry[3], entry[3]
+		else
+			local need = needs[bundle.path] or {Count = 0, Bytes = 0, Bundle = bundle}
+			need.Count += 1
+			need.Bytes += entry[2]
+			needs[bundle.path] = need
+		end
+	end
+	for path, need in needs do
+		bundleUse[path] = need.Count >= 3 or need.Bytes >= (need.Bundle.size or 0) / 4
+	end
+end
+function source.Download(rel, hash)
+	local failure
+	for attempt = 1, 3 do
+		local ok, body = pcall(function()
+			local value = source.Fetch(rel)
+			assert(not hash or source.Hash(value) == hash, 'MeowClient download failed verification: '..rel)
+			return value
+		end)
+		if ok then return body end
+		failure = body
+		if attempt < 3 then task.wait(attempt * 5) end
+	end
+	error('MeowClient download failed after 3 attempts: '..rel..'\n'..tostring(failure), 0)
+end
+local function unpackBundle(bundle)
+	if loadedBundles[bundle.path] then return loadedBundles[bundle.path] end
+	if pendingBundles[bundle.path] then
+		repeat task.wait() until not pendingBundles[bundle.path]
+		if loadedBundles[bundle.path] then return loadedBundles[bundle.path] end
+	end
+	pendingBundles[bundle.path] = true
+	local ok, result = pcall(function()
+		local path = source.Root..relative(bundle.path)
+		local present, body = pcall(readfile, path)
+		if not present or source.Hash(body) ~= bundle.hash then
+			body = source.Download(bundle.path, bundle.hash)
+			source.Ensure(path:match('^(.*)/[^/]+$'))
+			writefile(path, body)
+		end
+		local data = assert(loadstring(body, 'MeowClient download bundle'))()
+		assert(type(data) == 'table', 'Invalid MeowClient download bundle')
+		return data
+	end)
+	pendingBundles[bundle.path] = nil
+	if not ok then error(result, 0) end
+	loadedBundles[bundle.path] = result
+	return result
+end
+function source.EnsureGroup(name)
+	local group = source.Manifest and source.Manifest.downloadBundles and source.Manifest.downloadBundles[name]
+	if not source.Base or not group then return end
+	source.PlanDownloads(group.files)
+	for i, rel in group.files do
+		source.Read(rel)
+		if i % 20 == 0 then task.wait() end
+	end
+	source.FlushIndex()
+end
 function source.Read(path)
 	local rel = relative(path)
 	local target = source.Root..rel
-	if not isfile(target) then
-		local body
+	local ok, body = pcall(readfile, target)
+	local present = ok and type(body) == 'string' and body ~= ''
+	local entry = source.Base and entries[rel]
+	local preserve = rel:match('^profiles/') and rel ~= 'profiles/packages.json' and rel ~= 'profiles/features.json' and rel ~= 'profiles/remotes.json'
+	if present and (not entry or preserve or checked[rel] == entry[3] or index[rel] == entry[3] or source.Hash(body) == entry[3]) then
+		if entry then checked[rel], index[rel] = entry[3], entry[3] end
+		return body
+	end
+	if not entry then
 		local id, file = rel:match('^games/(%d+)/(.*)$')
 		if id and listfiles and isfolder(source.Root..'games') then
 			for _, folder in listfiles(source.Root..'games') do
 				folder = folder:gsub('\\', '/')
-				if folder:match('/'..id..' [^/]+$') and isfile(folder..'/'..file) then body = readfile(folder..'/'..file); break end
+				if folder:match('/'..id..' [^/]+$') and isfile(folder..'/'..file) then body = readfile(folder..'/'..file); present = true; break end
 			end
 		end
-		body = body or source.Fetch(rel)
-		source.Ensure(target:match('^(.*)/[^/]+$') or source.Root)
-		writefile(target, body)
+	else present = false end
+	if not present then
+		local bundle = bundles[rel]
+		if bundle and bundleUse[bundle.path] ~= false then
+			body = unpackBundle(bundle)[rel]
+			assert(type(body) == 'string' and source.Hash(body) == entry[3], 'MeowClient bundled file failed verification: '..rel)
+			local loading = shared.MeowClientLoading
+			if loading and loading.Active and loading.Status then loading:Status('Installing', rel) end
+		else body = source.Download(rel, entry and entry[3]) end
 	end
-	return readfile(target)
+	source.Ensure(target:match('^(.*)/[^/]+$') or source.Root)
+	writefile(target, body)
+	if entry then checked[rel], index[rel] = entry[3], entry[3] end
+	return body
 end
 
 function source.Migrate()
@@ -85,6 +210,10 @@ function source.Migrate()
 	copy('aetherv2/configs', source.Root..'configs')
 	copy('aetherv2/assets/minecraft', source.Root..'assets/minecraft')
 	writefile(marker, '1')
+end
+
+if source.Base then
+	pcall(function() source.Configure(service():JSONDecode(readfile(source.Root..'contents.json'))) end)
 end
 
 shared.MascotV4Source = source
