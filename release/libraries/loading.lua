@@ -1,0 +1,162 @@
+return function(source)
+	local loading = {Active = true, Progress = 0, Shown = 0, Stages = {}, Packs = {}, Sources = {}}
+	local weights = {files = 0.15, sources = 0.2, gui = 0.1, modules = 0.5, config = 0.05}
+	local gui, fill, logo, background, connection, center, limit
+	local started = os.clock()
+	local services = game:GetService('RunService')
+
+	function loading:Set(stage, done, total)
+		if not self.Active or not weights[stage] then return end
+		self.Stages[stage] = math.clamp(total > 0 and done / total or 1, 0, 1)
+		local progress = 0
+		for key, weight in weights do progress += (self.Stages[key] or 0) * weight end
+		self.Progress = math.max(self.Progress, math.min(progress, 0.99))
+	end
+
+	function loading:Source(folder, done, total)
+		self.Sources[folder] = {Done = done, Total = total}
+		local completed, count = 0, 0
+		for _, entry in self.Sources do completed += entry.Done; count += entry.Total end
+		self:Set('sources', completed, count)
+	end
+
+	function loading:PlanPack(folder, names)
+		local pack = self.Packs[folder] or {Names = {}, Done = {}}
+		self.Packs[folder] = pack
+		for _, name in names do pack.Names[name] = true end
+	end
+
+	function loading:UpdatePacks()
+		local completed, count = 0, 0
+		for _, pack in self.Packs do
+			for name in pack.Names do
+				count += 1
+				if pack.Done[name] then completed += 1 end
+			end
+		end
+		self:Set('modules', completed, count)
+	end
+
+	function loading:EnterFile(folder, name)
+		local pack = self.Packs[folder]
+		if not pack or not self.Active then return end
+		if pack.Current then pack.Done[pack.Current] = true end
+		pack.Current = name
+		self:UpdatePacks()
+		local now = os.clock()
+		if not self.LastYield or now - self.LastYield >= 1 / 60 then
+			self.LastYield = now
+			task.wait()
+		end
+	end
+
+	function loading:EndPack(folder)
+		local pack = self.Packs[folder]
+		if not pack then return end
+		for name in pack.Names do pack.Done[name] = true end
+		pack.Current = nil
+		self:UpdatePacks()
+	end
+
+	function loading:Destroy()
+		if not self.Active then return end
+		self.Active = false
+		if connection then connection:Disconnect(); connection = nil end
+		if gui then gui:Destroy(); gui = nil end
+		if shared.MeowClientLoading == self then shared.MeowClientLoading = nil end
+	end
+
+	function loading:Finish()
+		if not self.Active or self.Finishing then return end
+		self.Finishing = true
+		self.Progress = 1
+		task.delay(0.3, function()
+			if not self.Active then return end
+			self.Shown = 1
+			if fill then fill.Size = UDim2.fromScale(1, 1) end
+			self.FadeFrom = self.Opacity or 0
+			self.FadeAt = os.clock()
+			task.delay(0.25, function() self:Destroy() end)
+		end)
+	end
+
+	function loading:Step(dt)
+		if not self.Active then return end
+		self.Shown += (self.Progress - self.Shown) * (1 - math.exp(-math.min(dt, 0.1) * 18))
+		if fill then fill.Size = UDim2.fromScale(self.Shown, 1) end
+		local now = os.clock()
+		local opacity = self.FadeAt and (self.FadeFrom or 1) * math.clamp(1 - (now - self.FadeAt) / 0.25, 0, 1) or math.clamp((now - started) / 0.35, 0, 1)
+		self.Opacity = opacity
+		if background then background.BackgroundTransparency = 1 - opacity * 0.7 end
+		if logo then logo.ImageTransparency = 1 - opacity end
+		if self.Track then self.Track.BackgroundTransparency = 1 - opacity * 0.8 end
+		if fill then fill.BackgroundTransparency = 1 - opacity end
+	end
+
+	local ok, err = pcall(function()
+		local player = game:GetService('Players').LocalPlayer
+		assert(player, 'Local player is not ready')
+		local parent = player:FindFirstChildOfClass('PlayerGui') or player:WaitForChild('PlayerGui', 30)
+		assert(parent, 'PlayerGui is not ready')
+		local body = source.Read('assets/new/MeowClient logo.png')
+		local assetPath = 'MeowClient/assets/registered/loading-'..source.Hash(body)..'.png'
+		source.Ensure('MeowClient/assets/registered')
+		if not isfile(assetPath) then writefile(assetPath, body) end
+		local asset = (getcustomasset or getsynasset)(assetPath)
+		gui = Instance.new('ScreenGui')
+		gui.Name = 'MeowClientLoading'
+		gui.IgnoreGuiInset = true
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 10000
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		background = Instance.new('Frame')
+		background.Name = 'LoadingBackdrop'
+		background.Size = UDim2.fromScale(1, 1)
+		background.BorderSizePixel = 0
+		background.BackgroundColor3 = Color3.new(0, 0, 0)
+		background.BackgroundTransparency = 1
+		background.Parent = gui
+		center = Instance.new('Frame')
+		center.AnchorPoint = Vector2.new(0.5, 0.5)
+		center.Position = UDim2.fromScale(0.5, 0.5)
+		center.Size = UDim2.new(0.55, 0, 0, 185)
+		center.BackgroundTransparency = 1
+		center.Parent = background
+		limit = Instance.new('UISizeConstraint')
+		limit.MaxSize = Vector2.new(660, 185)
+		limit.Parent = center
+		local aspect = Instance.new('UIAspectRatioConstraint')
+		aspect.AspectRatio = 1142 / 321
+		aspect.Parent = center
+		logo = Instance.new('ImageLabel')
+		logo.BackgroundTransparency = 1
+		logo.Image = asset
+		logo.ImageColor3 = Color3.new(1, 1, 1)
+		logo.ImageTransparency = 1
+		logo.ScaleType = Enum.ScaleType.Fit
+		logo.Size = UDim2.fromScale(1, 266 / 321)
+		logo.Parent = center
+		local track = Instance.new('Frame')
+		track.Position = UDim2.fromScale(0.1, 0.95)
+		track.Size = UDim2.new(0.8, 0, 0, 5)
+		track.BorderSizePixel = 0
+		track.BackgroundColor3 = Color3.fromRGB(42, 48, 55)
+		track.BackgroundTransparency = 1
+		track.ClipsDescendants = true
+		track.Parent = center
+		loading.Track = track
+		fill = Instance.new('Frame')
+		fill.Size = UDim2.fromScale(0, 1)
+		fill.BorderSizePixel = 0
+		fill.BackgroundColor3 = Color3.fromRGB(115, 205, 255)
+		fill.BackgroundTransparency = 1
+		fill.Parent = track
+		gui.Parent = parent
+		connection = services.RenderStepped:Connect(function(dt) loading:Step(dt) end)
+	end)
+	if not ok then
+		warn('[MeowClient] Loading screen unavailable: '..tostring(err))
+		loading:Destroy()
+	end
+	return loading
+end
