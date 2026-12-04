@@ -2,18 +2,18 @@
   "version": 1,
   "configs": [
     {
-      "id": "mascotv4-lobby",
-      "name": "MascotV4 Lobby",
+      "id": "Meow Client",
+      "name": "Meow Client",
       "author": "Mascot",
-      "description": "MascotV4 settings for the BedWars lobby.",
+      "description": "Meow Client for the BedWars lobby.",
       "placeId": "6872265039",
       "file": "bedwars-lobby/mascotv4.json"
     },
     {
-      "id": "mascotv4-ingame",
-      "name": "MascotV4 In-game",
+      "id": "Meow Client",
+      "name": "Meow Client",
       "author": "Mascot",
-      "description": "Shared settings from MascotV4 Lobby adapted for matches. Lobby-only modules do not apply.",
+      "description": "Meow Client for in game match",
       "placeId": "6872274481",
       "file": "bedwars/mascotv4.json"
     }
