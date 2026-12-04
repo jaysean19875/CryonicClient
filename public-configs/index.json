@@ -8,6 +8,14 @@
       "description": "MascotV4 settings for the BedWars lobby.",
       "placeId": "6872265039",
       "file": "bedwars-lobby/mascotv4.json"
+    },
+    {
+      "id": "mascotv4-ingame",
+      "name": "MascotV4 In-game",
+      "author": "Mascot",
+      "description": "Shared settings from MascotV4 Lobby adapted for matches. Lobby-only modules do not apply.",
+      "placeId": "6872274481",
+      "file": "bedwars/mascotv4.json"
     }
   ]
 }
