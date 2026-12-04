@@ -606,6 +606,7 @@ assert(loadstring(readfile('MeowClient/init.lua'), 'MeowClient loader'))()]]
 
 	mark('done')
 	if loading then loading:Set('config', 1, 1); loading:Finish() end
+	if vape.PromptChangelog then pcall(vape.PromptChangelog, vape) end
 	if trail then trail.Detail = nil end
 	local bind = table.concat(vape.GUIBind and vape.GUIBind.Keys or vape.Keybind or {'RightShift'}, ' + '):upper()
 	local msg = vape.VapeButton and 'Press the MeowClient button to open GUI' or 'Press '..bind..' to open GUI'

@@ -1,0 +1,3219 @@
+{
+  "version": 1,
+  "gameId": "2619619496",
+  "placeId": "6872265039",
+  "format": "MeowClientConfig",
+  "data": {
+    "Modules": {
+      "NoCameraCollision": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Mode": {
+            "Value": "Manual"
+          }
+        },
+        "Visible": true
+      },
+      "PromptEditor": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Instant": {
+            "Enabled": false
+          },
+          "Through walls": {
+            "Enabled": false
+          },
+          "Mode": {
+            "Value": "Set"
+          },
+          "Range": {
+            "Value": 32,
+            "Max": 100
+          },
+          "Hold duration": {
+            "Value": 1,
+            "Max": 10
+          }
+        },
+        "Visible": true
+      },
+      "GameThemes": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Theme": {
+            "Value": "Morning"
+          }
+        },
+        "Visible": true
+      },
+      "RankSpoof": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Rank": {
+            "Value": "Nightmare"
+          }
+        },
+        "Visible": true
+      },
+      "LowHealthVignette": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Health percentage": {
+            "Value": 30,
+            "Max": 100
+          },
+          "Intensity": {
+            "Value": 70,
+            "Max": 100
+          },
+          "Heartbeat": {
+            "Enabled": false
+          },
+          "Pulse": {
+            "Enabled": true
+          },
+          "Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 0,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "ESP": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Priority Only": {
+            "Enabled": true
+          },
+          "Filled": {
+            "Enabled": false
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Bounding Box": {
+            "Enabled": true
+          },
+          "Use Displayname": {
+            "Enabled": true
+          },
+          "Health Bar": {
+            "Enabled": false
+          },
+          "Name": {
+            "Enabled": false
+          },
+          "Mode": {
+            "Value": "2D"
+          },
+          "Show Background": {
+            "Enabled": false
+          },
+          "Distance Check": {
+            "Enabled": false
+          },
+          "Player Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Player Distance": {
+            "ValueMin": 0,
+            "ValueMax": 64
+          }
+        },
+        "Visible": true
+      },
+      "TimeChanger": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Time": {
+            "Value": 24,
+            "Max": 24
+          }
+        },
+        "Visible": true
+      },
+      "Zoom": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Zoom FOV": {
+            "Value": 20,
+            "Max": 60
+          },
+          "Hotkey": {
+            "Value": "C"
+          },
+          "Smoothing": {
+            "Value": 3,
+            "Max": 10
+          }
+        },
+        "Visible": true
+      },
+      "FFlagEditor": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "FFlags": {
+            "Value": ""
+          }
+        },
+        "Visible": true
+      },
+      "WinstreakSpoof": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Winstreak": {
+            "Value": 1000,
+            "Max": 1000
+          },
+          "Highest winstreak": {
+            "Value": 1000,
+            "Max": 1000
+          }
+        },
+        "Visible": true
+      },
+      "InfiniteJump": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Max jumps": {
+            "Value": 2,
+            "Max": 20
+          },
+          "Mode": {
+            "Value": "Hold"
+          },
+          "TP Down": {
+            "Enabled": false
+          }
+        },
+        "Visible": true
+      },
+      "StatsSpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Change": {
+            "Selected": [
+              "Bed breaks",
+              "Final kills",
+              "Honor"
+            ]
+          },
+          "Kills": {
+            "Value": 5000,
+            "Max": 100000
+          },
+          "Bed breaks": {
+            "Value": 500,
+            "Max": 10000
+          },
+          "Honor": {
+            "Value": 100,
+            "Max": 2000
+          },
+          "Final kills": {
+            "Value": 1000,
+            "Max": 20000
+          },
+          "Matches": {
+            "Value": 1000,
+            "Max": 20000
+          },
+          "Losses": {
+            "Value": 100,
+            "Max": 2000
+          },
+          "Deaths": {
+            "Value": 500,
+            "Max": 10000
+          }
+        },
+        "Visible": true
+      },
+      "Tracers": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Priority Only": {
+            "Enabled": true
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "End Position": {
+            "Value": "Head"
+          },
+          "Colour by distance": {
+            "Enabled": false
+          },
+          "Player Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Transparency": {
+            "Value": 0,
+            "Max": 1
+          },
+          "Behind": {
+            "Enabled": true
+          },
+          "Distance Check": {
+            "Enabled": false
+          },
+          "Start Position": {
+            "Value": "Middle"
+          },
+          "Player Distance": {
+            "ValueMin": 0,
+            "ValueMax": 64
+          }
+        },
+        "Visible": true
+      },
+      "SkeletonESP": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Distance limit": {
+            "Value": 0,
+            "Max": 1000
+          },
+          "Transparency": {
+            "Value": 0,
+            "Max": 1
+          },
+          "Priority Only": {
+            "Enabled": false
+          },
+          "Thickness": {
+            "Value": 1.5,
+            "Max": 5
+          },
+          "Team colour": {
+            "Enabled": false
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "SafeWalk": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "ForcePlayerCollisions": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Force Collision": {
+            "Value": "On"
+          },
+          "Mode": {
+            "Value": "Hitbox"
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          }
+        },
+        "Visible": true
+      },
+      "ServerHop": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Skip visited servers": {
+            "Enabled": true
+          },
+          "Mode": {
+            "Value": "Least Players"
+          }
+        },
+        "Visible": true
+      },
+      "Breadcrumbs": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Thickness": {
+            "Value": 0.23,
+            "Max": 2
+          },
+          "Lifetime": {
+            "Value": 3,
+            "Max": 5
+          },
+          "Fade Out": {
+            "Hue": 0.595,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Fade In": {
+            "Hue": 0.545,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Texture": {
+            "Value": ""
+          }
+        },
+        "Visible": true
+      },
+      "Gravity": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Mode": {
+            "Value": "Workspace"
+          },
+          "Gravity": {
+            "Value": 192,
+            "Max": 200
+          }
+        },
+        "Visible": true
+      },
+      "MatchHistorySpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Damage dealt": {
+            "Value": 3000,
+            "Max": 20000
+          },
+          "Final kills": {
+            "Value": 8,
+            "Max": 100
+          },
+          "Change": {
+            "Selected": [
+              "Every match a win",
+              "Kills",
+              "Final kills",
+              "Bed breaks"
+            ]
+          },
+          "Bed breaks": {
+            "Value": 3,
+            "Max": 20
+          },
+          "Kills": {
+            "Value": 15,
+            "Max": 100
+          }
+        },
+        "Visible": true
+      },
+      "NightmareEmote": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "LevelSpoof": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Level": {
+            "Value": 1000,
+            "Max": 1000
+          }
+        },
+        "Visible": true
+      },
+      "NameTags": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Player Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Scale": {
+            "Value": 1,
+            "Max": 1.5
+          },
+          "Distance": {
+            "Enabled": false
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Font": {
+            "Value": "Arial"
+          },
+          "Use Displayname": {
+            "Enabled": true
+          },
+          "Transparency": {
+            "Value": 0.5,
+            "Max": 1
+          },
+          "Health": {
+            "Enabled": false
+          },
+          "Priority Only": {
+            "Enabled": true
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Distance Check": {
+            "Enabled": false
+          },
+          "Drawing": {
+            "Enabled": false
+          },
+          "Player Distance": {
+            "ValueMin": 0,
+            "ValueMax": 64
+          }
+        },
+        "Visible": true
+      },
+      "LeaderboardSpoof": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Show In List": {
+            "Enabled": true
+          },
+          "Board": {
+            "Value": "Ranked"
+          },
+          "Position": {
+            "Value": 1,
+            "Max": 200
+          },
+          "Stat Value": {
+            "Value": 4000,
+            "Max": 4000
+          }
+        },
+        "Visible": true
+      },
+      "Speed": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Pulse Length": {
+            "Value": 0,
+            "Max": 1
+          },
+          "Move Mode": {
+            "Value": "MoveDirection"
+          },
+          "Wall Check": {
+            "Enabled": true
+          },
+          "Custom Jump": {
+            "Enabled": false
+          },
+          "Pulse Delay": {
+            "Value": 0,
+            "Max": 1
+          },
+          "TP Frequency": {
+            "Value": 0,
+            "Max": 1
+          },
+          "Custom Properties": {
+            "Enabled": true
+          },
+          "Speed": {
+            "Value": 50,
+            "Max": 150
+          },
+          "Mode": {
+            "Value": "Velocity"
+          },
+          "Jump Power": {
+            "Value": 30,
+            "Max": 50
+          },
+          "AutoJump": {
+            "Enabled": false
+          }
+        },
+        "Visible": true
+      },
+      "Xray": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Part": {
+            "ListEnabled": [],
+            "List": []
+          },
+          "Transparency": {
+            "Value": 0.5,
+            "Max": 1
+          }
+        },
+        "Visible": true
+      },
+      "Legless": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Legs": {
+            "Value": "Both"
+          },
+          "Remove Accessories": {
+            "Enabled": false
+          }
+        },
+        "Visible": true
+      },
+      "ViewLines": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Stop at walls": {
+            "Enabled": true
+          },
+          "Transparency": {
+            "Value": 0.2,
+            "Max": 1
+          },
+          "Priority Only": {
+            "Enabled": true
+          },
+          "Thickness": {
+            "Value": 3,
+            "Max": 10
+          },
+          "Render Walls": {
+            "Enabled": true
+          },
+          "Length": {
+            "Value": 30,
+            "Max": 200
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "ProfileSpoof": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "RP": {
+            "Value": 99,
+            "Max": 99
+          },
+          "Ranked matches": {
+            "Value": 100,
+            "Max": 5000
+          },
+          "Leaderboard place": {
+            "Value": 1,
+            "Max": 10000
+          },
+          "Rank": {
+            "Value": "Nightmare"
+          }
+        },
+        "Visible": true
+      },
+      "ArmorTrimSpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Kits": {
+            "Selected": [
+              "Abaddon",
+              "Adetunde",
+              "Aery",
+              "Agni",
+              "Alchemist",
+              "Arachne",
+              "Archer",
+              "Ares",
+              "Axolotl Amy",
+              "Baker",
+              "Barbarian",
+              "Beekeeper Beatrix",
+              "Bekzat",
+              "Bounty Hunter",
+              "Builder",
+              "Caitlyn",
+              "Cobalt",
+              "Cogsworth",
+              "Conqueror",
+              "Crocowolf",
+              "Crypt",
+              "Cyber",
+              "Death Adder",
+              "Dino Tamer Dom",
+              "Drill",
+              "Eldertree",
+              "Eldric",
+              "Elektra",
+              "Ember",
+              "Evelynn",
+              "Farmer Cletus",
+              "Fisherman",
+              "Flora",
+              "Fortuna",
+              "Freiya",
+              "Frosty",
+              "Gingerbread Man",
+              "Gompy",
+              "Gregory",
+              "Grim Reaper",
+              "Grove",
+              "Hannah",
+              "Hephaestus",
+              "Ignis",
+              "Infected",
+              "Infected Disruptor",
+              "Infected Prowler",
+              "Infected Rush",
+              "Infected Tank",
+              "Infernal Shielder",
+              "Isabel",
+              "Jack",
+              "Jade",
+              "Kaida",
+              "Kaliyah",
+              "Krystal",
+              "Lani",
+              "Lassy",
+              "Lian",
+              "Lucía",
+              "Lumen",
+              "Lyla",
+              "Marcel",
+              "Marina",
+              "Marrow",
+              "Martin",
+              "Melody",
+              "Merchant Marco",
+              "Metal Detector",
+              "Milo",
+              "Miner",
+              "Nahla",
+              "Nazar",
+              "Noelle",
+              "Nyoka",
+              "Nyx",
+              "Pirate Davey",
+              "Pyro",
+              "Ragnar",
+              "Ramil",
+              "Random",
+              "Raven",
+              "Santa",
+              "Sheep Herder",
+              "Sheila",
+              "Sigrid",
+              "Silas",
+              "Skoll",
+              "Smoke",
+              "Sophia",
+              "Spirit Catcher",
+              "Star Collector Stella",
+              "Styx",
+              "Super Infected",
+              "Taliyah",
+              "Terra",
+              "Trapper",
+              "Trinity",
+              "Triton",
+              "Trixie",
+              "Uma",
+              "Umbra",
+              "Umeko",
+              "Vanessa",
+              "Void Knight",
+              "Void Regent",
+              "Vulcan",
+              "Warden",
+              "Warrior",
+              "Whim",
+              "Whisper",
+              "Wren",
+              "Xu'rot",
+              "Yamini",
+              "Yeti",
+              "Yuzi",
+              "Zarrah",
+              "Zenith",
+              "Zeno (Wizard)",
+              "Zephyr",
+              "Zola"
+            ]
+          },
+          "Tier": {
+            "Value": 6,
+            "Max": 6
+          }
+        },
+        "Visible": true
+      },
+      "AutoRejoin": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Mode": {
+            "Value": "Least Players"
+          }
+        },
+        "Visible": true
+      },
+      "Rejoin": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "NameHider": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Change chat name": {
+            "Enabled": true
+          },
+          "Name": {
+            "Value": "Meow Owner"
+          },
+          "Hide": {
+            "Selected": []
+          }
+        },
+        "Visible": true
+      },
+      "BattlePassSpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Level": {
+            "Value": 35,
+            "Max": 35
+          },
+          "Premium pass": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "BetterLighting": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Night": {
+            "Value": 100,
+            "Max": 100
+          },
+          "Day": {
+            "Value": 100,
+            "Max": 100
+          },
+          "Day length": {
+            "Value": 20,
+            "Max": 60
+          },
+          "Day-night cycle": {
+            "Enabled": false
+          },
+          "Night speed": {
+            "Value": 1,
+            "Max": 4
+          },
+          "Effects": {
+            "Selected": [
+              "Light balance",
+              "Color grade",
+              "Haze",
+              "Bloom",
+              "Sun rays"
+            ]
+          }
+        },
+        "Visible": true
+      },
+      "ChatSpammer": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Lines": {
+            "ListEnabled": [],
+            "List": []
+          },
+          "Mode": {
+            "Value": "Random"
+          },
+          "Delay": {
+            "Value": 1,
+            "Max": 10
+          },
+          "Hide Flood Message": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "QuestSpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Quests": {
+            "Selected": [
+              "Daily bed coin",
+              "Weekly bed coin",
+              "Battle pass daily",
+              "Battle pass weekly",
+              "Lucky crate",
+              "New player"
+            ]
+          }
+        },
+        "Visible": true
+      },
+      "ClanTagSpoof": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Clan tags": {
+            "ListEnabled": [
+              "Mascot"
+            ],
+            "List": [
+              "Mascot"
+            ]
+          },
+          "Tag": {
+            "Value": "Mascot"
+          },
+          "Tag colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "GamingChair": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "FPSUnlocker": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "FPS cap": {
+            "Value": 1000,
+            "Max": 1000
+          }
+        },
+        "Visible": true
+      },
+      "SpinBot": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Speed": {
+            "Value": 100,
+            "Max": 100
+          },
+          "Mode": {
+            "Value": "CFrame"
+          },
+          "Axes": {
+            "Selected": [
+              "Y"
+            ]
+          },
+          "AntiRagdoll": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "Fullbright": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Mode": {
+            "Value": "Lighting"
+          }
+        },
+        "Visible": true
+      },
+      "StaffDetector": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Profile": {
+            "Value": "default"
+          },
+          "Role": {
+            "Value": "100"
+          },
+          "Users": {
+            "ListEnabled": [],
+            "List": []
+          },
+          "Group": {
+            "Value": "5774246"
+          },
+          "Mode": {
+            "Value": "Uninject"
+          }
+        },
+        "Visible": true
+      },
+      "AntiVoid": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Move Mode": {
+            "Value": "Impulse"
+          },
+          "Material": {
+            "Value": "ForceField"
+          },
+          "Method": {
+            "Value": "Part"
+          },
+          "Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 0.5,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "Panic": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "Atmosphere": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "StarCount": {
+            "Value": "0"
+          },
+          "Saturation": {
+            "Value": "0"
+          },
+          "BloomEffect": {
+            "Enabled": false
+          },
+          "Spread": {
+            "Value": "0"
+          },
+          "NearIntensity": {
+            "Value": "0"
+          },
+          "FocusDistance": {
+            "Value": "0"
+          },
+          "InFocusRadius": {
+            "Value": "0"
+          },
+          "Density": {
+            "Value": "0"
+          },
+          "DepthOfFieldEffect": {
+            "Enabled": false
+          },
+          "SunAngularSize": {
+            "Value": "0"
+          },
+          "MoonAngularSize": {
+            "Value": "0"
+          },
+          "MoonTextureId": {
+            "Value": ""
+          },
+          "Decay": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "SunRaysEffect": {
+            "Enabled": false
+          },
+          "SunTextureId": {
+            "Value": ""
+          },
+          "TintColor": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Glare": {
+            "Value": "0"
+          },
+          "SkyboxDn": {
+            "Value": ""
+          },
+          "Size": {
+            "Value": "0"
+          },
+          "Haze": {
+            "Value": "0"
+          },
+          "SkyboxFt": {
+            "Value": ""
+          },
+          "SkyboxUp": {
+            "Value": ""
+          },
+          "Contrast": {
+            "Value": "0"
+          },
+          "SkyboxLf": {
+            "Value": ""
+          },
+          "Brightness": {
+            "Value": "0"
+          },
+          "SkyboxBk": {
+            "Value": ""
+          },
+          "ColorCorrectionEffect": {
+            "Enabled": false
+          },
+          "Threshold": {
+            "Value": "0"
+          },
+          "FarIntensity": {
+            "Value": "0"
+          },
+          "Sky": {
+            "Enabled": false
+          },
+          "Color": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Atmosphere": {
+            "Enabled": false
+          },
+          "Offset": {
+            "Value": "0"
+          },
+          "SkyboxRt": {
+            "Value": ""
+          },
+          "Intensity": {
+            "Value": "0"
+          }
+        },
+        "Visible": true
+      },
+      "FOV": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "FOV": {
+            "Value": 30,
+            "Max": 120
+          }
+        },
+        "Visible": true
+      },
+      "BetterChat": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Transparency": {
+            "Value": 0.46,
+            "Max": 1
+          },
+          "Font size": {
+            "Value": 14,
+            "Max": 22
+          },
+          "Window position": {
+            "Value": "7,59"
+          },
+          "Hide default chat": {
+            "Enabled": true
+          },
+          "Max messages": {
+            "Value": 100,
+            "Max": 300
+          },
+          "Timestamps": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "ChinaHat": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Hat Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 0.7,
+            "Rainbow": false
+          },
+          "Material": {
+            "Value": "ForceField"
+          }
+        },
+        "Visible": true
+      },
+      "Arrows": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Player Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Priority Only": {
+            "Enabled": true
+          },
+          "Distance Check": {
+            "Enabled": false
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Player Distance": {
+            "ValueMin": 0,
+            "ValueMax": 64
+          }
+        },
+        "Visible": true
+      },
+      "Disguise": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Mode": {
+            "Value": "Character"
+          },
+          "Disguise": {
+            "Value": "2108078"
+          }
+        },
+        "Visible": true
+      },
+      "Health": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "RegionLock": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Regions": {
+            "ListEnabled": [
+              "NA",
+              "EU",
+              "SEA"
+            ],
+            "List": [
+              "NA",
+              "EU",
+              "SEA"
+            ]
+          }
+        },
+        "Visible": true
+      },
+      "Sprint": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "OGNameTags": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Title Scale": {
+            "Value": 1.17,
+            "Max": 1.5
+          }
+        },
+        "Visible": true
+      },
+      "Cape": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Style": {
+            "Value": "MeowClient"
+          },
+          "Wavy": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "MapCleaner": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Categories": {
+            "Selected": [
+              "Foliage",
+              "Particles"
+            ]
+          },
+          "Keep collisions": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "AutoQueue": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Notifications": {
+            "Enabled": true
+          },
+          "Resume from AutoWin": {
+            "Enabled": true
+          },
+          "Gamemode": {
+            "Value": "From AutoWin"
+          },
+          "Queue delay": {
+            "Value": 5,
+            "Max": 30
+          }
+        },
+        "Visible": true
+      },
+      "LockerSpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Show as owned": {
+            "Selected": [
+              "Emotes",
+              "Titles",
+              "Kill effects",
+              "Win effects",
+              "Bed break effects",
+              "Lobby gadgets and pets",
+              "Item skins"
+            ]
+          },
+          "Crate types": {
+            "Selected": [
+              "afk_crate",
+              "diamond_lucky_crate",
+              "kitskin_crate",
+              "level_up_crate",
+              "murder_crate"
+            ]
+          },
+          "Crates": {
+            "Enabled": false
+          },
+          "Amount": {
+            "Value": 25,
+            "Max": 999
+          }
+        },
+        "Visible": true
+      },
+      "Anti-AFK": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "NearbyWarn": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Screen flash": {
+            "Enabled": false
+          },
+          "Flash color": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 0,
+            "Opacity": 0.22,
+            "Rainbow": false
+          },
+          "Show label": {
+            "Enabled": true
+          },
+          "Distance": {
+            "Value": 15,
+            "Max": 60
+          },
+          "Pulse": {
+            "Enabled": true
+          },
+          "Show distance": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "PlayerOutline": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Targets": {
+            "Players": true,
+            "NPCs": true,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Outline Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "NoClip": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Mode": {
+            "Value": "Part"
+          },
+          "Wall Size": {
+            "Value": 5,
+            "Max": 20
+          }
+        },
+        "Visible": true
+      },
+      "Freecam": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Dolly direction": {
+            "Value": "Forward"
+          },
+          "Path copy name": {
+            "Value": ""
+          },
+          "Strafe tilt": {
+            "Value": 6,
+            "Max": 30
+          },
+          "Hide HUD": {
+            "Enabled": false
+          },
+          "FOV transition": {
+            "Value": 35,
+            "Max": 100
+          },
+          "Orbit direction": {
+            "Value": "Clockwise"
+          },
+          "Shake amount": {
+            "Value": 25,
+            "Max": 100
+          },
+          "Path name": {
+            "Value": ""
+          },
+          "Dolly": {
+            "Enabled": false
+          },
+          "Zoom": {
+            "Enabled": false
+          },
+          "Zoom key": {
+            "Value": "X"
+          },
+          "Sensitivity": {
+            "Value": 0.9,
+            "Max": 3
+          },
+          "Ease keyframes": {
+            "Enabled": true
+          },
+          "Smoothing": {
+            "Enabled": true
+          },
+          "Slow motion": {
+            "Value": 100,
+            "Max": 100
+          },
+          "Auto focus": {
+            "Enabled": true
+          },
+          "Dolly speed": {
+            "Value": 4,
+            "Max": 60
+          },
+          "Orbit distance": {
+            "Value": 25,
+            "Max": 200
+          },
+          "Roll speed": {
+            "Value": 45,
+            "Max": 180
+          },
+          "Field of view": {
+            "Value": 70,
+            "Max": 120
+          },
+          "Keyframe time": {
+            "Value": 4,
+            "Max": 30
+          },
+          "Zoom FOV": {
+            "Value": 25,
+            "Max": 90
+          },
+          "Speed": {
+            "Value": 50,
+            "Max": 400
+          },
+          "Path action": {
+            "Value": "Save"
+          },
+          "Camera collision": {
+            "Enabled": true
+          },
+          "Depth of field": {
+            "Enabled": false
+          },
+          "Acceleration": {
+            "Value": 10,
+            "Max": 40
+          },
+          "Shake speed": {
+            "Value": 1.5,
+            "Max": 10
+          },
+          "Roll and tilt": {
+            "Enabled": false
+          },
+          "In focus range": {
+            "Value": 20,
+            "Max": 200
+          },
+          "Motion blur amount": {
+            "Value": 35,
+            "Max": 100
+          },
+          "Deceleration": {
+            "Value": 6,
+            "Max": 40
+          },
+          "Blur strength": {
+            "Value": 70,
+            "Max": 100
+          },
+          "Orbit speed": {
+            "Value": 15,
+            "Max": 120
+          },
+          "Focus distance": {
+            "Value": 25,
+            "Max": 500
+          },
+          "Motion blur": {
+            "Enabled": false
+          },
+          "Smooth amount": {
+            "Value": 70,
+            "Max": 100
+          },
+          "Orbit": {
+            "Enabled": false
+          },
+          "Camera shake": {
+            "Enabled": false
+          },
+          "Loop keyframes": {
+            "Enabled": false
+          },
+          "Keyframe": {
+            "Value": 1,
+            "Max": 100
+          }
+        },
+        "Visible": true
+      },
+      "ViewMatchHistory": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "AntiVision": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Remove fog": {
+            "Enabled": true
+          },
+          "Boost lighting": {
+            "Enabled": false
+          },
+          "No smoke": {
+            "Enabled": true
+          },
+          "Clear atmosphere": {
+            "Enabled": true
+          },
+          "Fog range": {
+            "Value": 100000,
+            "Max": 200000
+          }
+        },
+        "Visible": true
+      },
+      "EmoteWheelEditor": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Slot 1 animation": {
+            "Value": ""
+          },
+          "Slot 4 animation": {
+            "Value": ""
+          },
+          "Slot 3 animation": {
+            "Value": ""
+          },
+          "Slot 6": {
+            "Value": "Beach Vacation"
+          },
+          "Slot 7 animation": {
+            "Value": ""
+          },
+          "Slot 4": {
+            "Value": "Party Up"
+          },
+          "Slot 8": {
+            "Value": "Griddy"
+          },
+          "Slot 3": {
+            "Value": "Rock Out"
+          },
+          "Slot 8 animation": {
+            "Value": ""
+          },
+          "Slot 2 animation": {
+            "Value": ""
+          },
+          "Slot 7": {
+            "Value": "Tranquility"
+          },
+          "Slot 2": {
+            "Value": "Disco Dance"
+          },
+          "Slot 5": {
+            "Value": "Rock Paper Scissors"
+          },
+          "Slot 5 animation": {
+            "Value": ""
+          },
+          "Slot 6 animation": {
+            "Value": ""
+          },
+          "Slot 1": {
+            "Value": "Nightmare"
+          }
+        },
+        "Visible": true
+      },
+      "Fly": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [
+            "V"
+          ],
+          "Hold": false
+        },
+        "Options": {
+          "TP Frequency": {
+            "Value": 0,
+            "Max": 1
+          },
+          "Speed Mode": {
+            "Value": "Velocity"
+          },
+          "Vertical Speed": {
+            "Value": 50,
+            "Max": 150
+          },
+          "Speed": {
+            "Value": 50,
+            "Max": 150
+          },
+          "Ground": {
+            "Value": 0.1,
+            "Max": 1
+          },
+          "Air": {
+            "Value": 2,
+            "Max": 5
+          },
+          "Pulse Length": {
+            "Value": 0,
+            "Max": 1
+          },
+          "Move Mode": {
+            "Value": "MoveDirection"
+          },
+          "Wall Check": {
+            "Enabled": true
+          },
+          "Keys": {
+            "Value": "Space/LeftControl"
+          },
+          "Pulse Delay": {
+            "Value": 0,
+            "Max": 1
+          },
+          "Float Mode": {
+            "Value": "Velocity"
+          },
+          "Custom Properties": {
+            "Enabled": true
+          },
+          "Humanoid State": {
+            "Value": "None"
+          },
+          "Bounce Length": {
+            "Value": 0,
+            "Max": 30
+          },
+          "Bounce Delay": {
+            "Value": 0,
+            "Max": 1
+          },
+          "PlatformStand": {
+            "Enabled": false
+          }
+        },
+        "Visible": true
+      },
+      "AnimationDisabler": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "MotionBlur": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Movement amount": {
+            "Value": 2,
+            "Max": 10
+          },
+          "Turn amount": {
+            "Value": 4,
+            "Max": 10
+          },
+          "Max blur": {
+            "Value": 14,
+            "Max": 56
+          },
+          "Smoothing": {
+            "Value": 12,
+            "Max": 30
+          }
+        },
+        "Visible": true
+      },
+      "TransparentCharacter": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Transparency": {
+            "Value": 50,
+            "Max": 100
+          }
+        },
+        "Visible": true
+      },
+      "MemoryFixer": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Interval": {
+            "Value": 30,
+            "Max": 300
+          },
+          "Notify": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "Chams": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Priority Only": {
+            "Enabled": true
+          },
+          "Transparency": {
+            "Value": 0.5,
+            "Max": 1
+          },
+          "Outline Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Render Walls": {
+            "Enabled": true
+          },
+          "Mode": {
+            "Value": "Highlight"
+          },
+          "Outline Transparency": {
+            "Value": 0.5,
+            "Max": 1
+          },
+          "Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "WinsSpoof": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Wins": {
+            "Value": 10000,
+            "Max": 10000
+          }
+        },
+        "Visible": true
+      },
+      "TitleSpoof": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Title": {
+            "Value": "rank_beta_nightmare"
+          }
+        },
+        "Visible": true
+      },
+      "Spider": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Speed": {
+            "Value": 100,
+            "Max": 100
+          },
+          "Mode": {
+            "Value": "Velocity"
+          },
+          "Climb State": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "Headless": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Remove Accessories": {
+            "Enabled": false
+          }
+        },
+        "Visible": true
+      },
+      "BadgeSpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Show achievements as done": {
+            "Enabled": true
+          },
+          "Badges": {
+            "Selected": [
+              "Arachne's Lair",
+              "Arachne's Lair Solo",
+              "Arachne's Lair Speedrun I",
+              "Arachne's Lair Speedrun II",
+              "Arachne's Lair Speedrun III",
+              "Crypt Trials Solo",
+              "Crypt Trials Speedrun I",
+              "Crypt Trials Speedrun II",
+              "Crypt Trials Speedrun III",
+              "Damage Legend I",
+              "Damage Legend II",
+              "Damage Legend III",
+              "Death by a Thousand Cuts",
+              "Death by a Thousand Cuts (5v5)",
+              "Death by a Thousand Cuts (Doubles)",
+              "Death by a Thousand Cuts (Duels)",
+              "Death by a Thousand Cuts (Lucky Block)",
+              "Death by a Thousand Cuts (Solos)",
+              "Death by a Thousand Cuts (Squads)",
+              "Emerald Spender I",
+              "Emerald Spender II",
+              "Emerald Spender III",
+              "Executioner I",
+              "Executioner II",
+              "Executioner III",
+              "Fully Kitted",
+              "Glass Cannon",
+              "Glass Cannon (5v5)",
+              "Glass Cannon (Doubles)",
+              "Glass Cannon (Duels)",
+              "Glass Cannon (Lucky Block)",
+              "Glass Cannon (Solos)",
+              "Glass Cannon (Squads)",
+              "Gun Game #1",
+              "Gun Game Top 5",
+              "Immortal",
+              "Immortal (5v5)",
+              "Immortal (Doubles)",
+              "Immortal (Duels)",
+              "Immortal (Lucky Block)",
+              "Immortal (Solos)",
+              "Immortal (Squads)",
+              "Iron Spender I",
+              "Iron Spender II",
+              "Iron Spender III",
+              "Marrow's Madness",
+              "Minigame Mountaineer",
+              "Multikiller I",
+              "Multikiller II",
+              "Multikiller III",
+              "Ranged Legend I",
+              "Ranged Legend II",
+              "Ranged Legend III",
+              "Untouchable",
+              "Untouchable (5v5)",
+              "Untouchable (Doubles)",
+              "Untouchable (Duels)",
+              "Untouchable (Lucky Block)",
+              "Untouchable (Solos)",
+              "Untouchable (Squads)",
+              "Well-Rounded I",
+              "Well-Rounded II",
+              "Well-Rounded III",
+              "Wrath I",
+              "Wrath II",
+              "Wrath III"
+            ]
+          },
+          "Featured badge": {
+            "Value": "Arachne's Lair"
+          }
+        },
+        "Visible": true
+      },
+      "AutoGamble": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "LevelBypass": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": [],
+        "Visible": true
+      },
+      "NoShake": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Camera offset": {
+            "Enabled": true
+          },
+          "Camera movement": {
+            "Enabled": true
+          },
+          "Strength": {
+            "Value": 5,
+            "Max": 10
+          },
+          "Shake libraries": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "SetEmote": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Emote": {
+            "Value": "2 Year Anniversary Baker"
+          }
+        },
+        "Visible": true
+      },
+      "KitSpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Kits": {
+            "Selected": [
+              "Abaddon",
+              "Adetunde",
+              "Aery",
+              "Agni",
+              "Alchemist",
+              "Arachne",
+              "Archer",
+              "Ares",
+              "Axolotl Amy",
+              "Baker",
+              "Barbarian",
+              "Beekeeper Beatrix",
+              "Bekzat",
+              "Bounty Hunter",
+              "Builder",
+              "Caitlyn",
+              "Cobalt",
+              "Cogsworth",
+              "Conqueror",
+              "Crocowolf",
+              "Crypt",
+              "Cyber",
+              "Death Adder",
+              "Dino Tamer Dom",
+              "Drill",
+              "Eldertree",
+              "Eldric",
+              "Elektra",
+              "Ember",
+              "Evelynn",
+              "Farmer Cletus",
+              "Fisherman",
+              "Flora",
+              "Fortuna",
+              "Freiya",
+              "Frosty",
+              "Gingerbread Man",
+              "Gompy",
+              "Gregory",
+              "Grim Reaper",
+              "Grove",
+              "Hannah",
+              "Hephaestus",
+              "Ignis",
+              "Infected",
+              "Infected Disruptor",
+              "Infected Prowler",
+              "Infected Rush",
+              "Infected Tank",
+              "Infernal Shielder",
+              "Isabel",
+              "Jack",
+              "Jade",
+              "Kaida",
+              "Kaliyah",
+              "Krystal",
+              "Lani",
+              "Lassy",
+              "Lian",
+              "Lucía",
+              "Lumen",
+              "Lyla",
+              "Marcel",
+              "Marina",
+              "Marrow",
+              "Martin",
+              "Melody",
+              "Merchant Marco",
+              "Metal Detector",
+              "Milo",
+              "Miner",
+              "Nahla",
+              "Nazar",
+              "Noelle",
+              "Nyoka",
+              "Nyx",
+              "Pirate Davey",
+              "Pyro",
+              "Ragnar",
+              "Ramil",
+              "Random",
+              "Raven",
+              "Santa",
+              "Sheep Herder",
+              "Sheila",
+              "Sigrid",
+              "Silas",
+              "Skoll",
+              "Smoke",
+              "Sophia",
+              "Spirit Catcher",
+              "Star Collector Stella",
+              "Styx",
+              "Super Infected",
+              "Taliyah",
+              "Terra",
+              "Trapper",
+              "Trinity",
+              "Triton",
+              "Trixie",
+              "Uma",
+              "Umbra",
+              "Umeko",
+              "Vanessa",
+              "Void Knight",
+              "Void Regent",
+              "Vulcan",
+              "Warden",
+              "Warrior",
+              "Whim",
+              "Whisper",
+              "Wren",
+              "Xu'rot",
+              "Yamini",
+              "Yeti",
+              "Yuzi",
+              "Zarrah",
+              "Zenith",
+              "Zeno (Wizard)",
+              "Zephyr",
+              "Zola"
+            ]
+          }
+        },
+        "Visible": true
+      },
+      "ZoomUnlocker": {
+        "Enabled": true,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Distance": {
+            "Value": 128,
+            "Max": 500
+          },
+          "Allow first person": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "AchievementClaimer": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Delay": {
+            "Value": 0.3,
+            "Max": 2
+          },
+          "Milestone rewards": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "HighJump": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [
+            "R"
+          ],
+          "Hold": false
+        },
+        "Options": {
+          "Mode": {
+            "Value": "Impulse"
+          },
+          "Velocity": {
+            "Value": 50,
+            "Max": 150
+          },
+          "Auto Disable": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "Spectate": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Enemies only": {
+            "Enabled": false
+          },
+          "Player": {
+            "Value": ""
+          },
+          "Bracket keys": {
+            "Enabled": true
+          }
+        },
+        "Visible": true
+      },
+      "HitboxESP": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Render Walls": {
+            "Enabled": true
+          },
+          "Transparency": {
+            "Value": 0.65,
+            "Max": 1
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": true,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Visible": true
+      },
+      "CurrencySpoof": {
+        "Enabled": false,
+        "Bind": {
+          "Keys": [],
+          "Hold": false
+        },
+        "Options": {
+          "Event currency": {
+            "Value": "candy"
+          },
+          "Event amount": {
+            "Value": 10000,
+            "Max": 100000
+          },
+          "Bed coins": {
+            "Value": 100000,
+            "Max": 1000000
+          },
+          "Change": {
+            "Selected": [
+              "Bed coins"
+            ]
+          },
+          "AFK tokens": {
+            "Value": 10000,
+            "Max": 100000
+          }
+        },
+        "Visible": true
+      }
+    },
+    "v": 1,
+    "Categories": {
+      "Radar": {
+        "Enabled": false,
+        "Pinned": false,
+        "Options": {
+          "Show Background": {
+            "Enabled": true
+          },
+          "Bar Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Player Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Show Cross": {
+            "Enabled": true
+          },
+          "Targets": {
+            "Players": true,
+            "NPCs": false,
+            "Priority": "Players",
+            "Invisible": false,
+            "Walls": false
+          },
+          "Dot Style": {
+            "Value": "Circles"
+          },
+          "Range": {
+            "Value": 108,
+            "Max": 500
+          },
+          "Clamp Radar": {
+            "Enabled": true
+          }
+        },
+        "Position": {
+          "Y": 48,
+          "X": 240
+        }
+      },
+      "Text GUI": {
+        "Enabled": true,
+        "Pinned": true,
+        "Options": {
+          "Shadow": {
+            "Enabled": true
+          },
+          "Tint": {
+            "Enabled": false
+          },
+          "Animations": {
+            "Enabled": false
+          },
+          "Watermark": {
+            "Enabled": true
+          },
+          "Add custom text": {
+            "Enabled": true
+          },
+          "Color of custom text": {
+            "Hue": 0.30144032000535376,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": true
+          },
+          "Set custom text color": {
+            "Enabled": true
+          },
+          "Custom Font": {
+            "Value": "ArialBold"
+          },
+          "Sort": {
+            "Value": "Length"
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Render background": {
+            "Enabled": true
+          },
+          "Hide modules": {
+            "Enabled": false
+          },
+          "Color Mode": {
+            "Value": "Match GUI color"
+          },
+          "Scale": {
+            "Value": 1,
+            "Max": 2
+          },
+          "Custom Font Asset": {
+            "Value": ""
+          },
+          "Font": {
+            "Value": "Arial"
+          },
+          "Gradient": {
+            "Enabled": true
+          },
+          "Transparency": {
+            "Value": 0.5,
+            "Max": 1
+          },
+          "Text GUI color": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Custom text": {
+            "Value": "Meowow"
+          },
+          "Blacklist": {
+            "ListEnabled": [],
+            "List": []
+          },
+          "Hide render": {
+            "Enabled": false
+          }
+        },
+        "Position": {
+          "Y": 128,
+          "X": 1696
+        }
+      },
+      "Session Info": {
+        "Enabled": true,
+        "Pinned": true,
+        "Options": {
+          "Offset": {
+            "Enabled": true
+          },
+          "Border": {
+            "Enabled": false
+          },
+          "Blacklist": {
+            "ListEnabled": [],
+            "List": []
+          },
+          "Border Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Font": {
+            "Value": "Arial"
+          },
+          "Title": {
+            "Enabled": true
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Background Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 0.5,
+            "Rainbow": false
+          },
+          "Custom text": {
+            "Value": ""
+          },
+          "Text Size": {
+            "Value": 16,
+            "Max": 30
+          },
+          "Add custom text": {
+            "Enabled": false
+          }
+        },
+        "Position": {
+          "Y": 656,
+          "X": 8
+        }
+      },
+      "Target Info": {
+        "Enabled": false,
+        "Pinned": false,
+        "Options": {
+          "Border Color": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Color": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Render Background": {
+            "Enabled": true
+          },
+          "Border": {
+            "Enabled": false
+          },
+          "Use Displayname": {
+            "Enabled": true
+          },
+          "Font": {
+            "Value": "Arial"
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Custom Color": {
+            "Enabled": false
+          },
+          "Transparency": {
+            "Value": 0.5,
+            "Max": 1
+          }
+        },
+        "Position": {
+          "Y": 48,
+          "X": 240
+        }
+      },
+      "Performance Monitor": {
+        "Enabled": false,
+        "Pinned": false,
+        "Options": {
+          "Graph": {
+            "Enabled": true
+          },
+          "Compact": {
+            "Enabled": false
+          },
+          "Scale": {
+            "Value": 1,
+            "Max": 2
+          },
+          "Notify": {
+            "Enabled": true
+          },
+          "Automatic Actions": {
+            "Enabled": false
+          }
+        },
+        "Position": {
+          "Y": 48,
+          "X": 240
+        }
+      },
+      "Keybinds": {
+        "Enabled": false,
+        "Pinned": false,
+        "Options": {
+          "Menu key": {
+            "Enabled": true
+          },
+          "Config keys": {
+            "Enabled": true
+          },
+          "Sort": {
+            "Value": "Name"
+          },
+          "Offset": {
+            "Enabled": true
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Only enabled": {
+            "Enabled": false
+          },
+          "Add custom text": {
+            "Enabled": false
+          },
+          "Blacklist": {
+            "ListEnabled": [],
+            "List": []
+          },
+          "Dim disabled": {
+            "Enabled": true
+          },
+          "Font": {
+            "Value": "Arial"
+          },
+          "Border Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Title": {
+            "Enabled": true
+          },
+          "Background Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 0,
+            "Opacity": 0.5,
+            "Rainbow": false
+          },
+          "Custom text": {
+            "Value": ""
+          },
+          "Text Size": {
+            "Value": 16,
+            "Max": 30
+          },
+          "Border": {
+            "Enabled": false
+          }
+        },
+        "Position": {
+          "Y": 48,
+          "X": 240
+        }
+      }
+    },
+    "Legit": {
+      "Ping": {
+        "Enabled": true,
+        "Options": {
+          "Font": {
+            "Value": "Gotham"
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 0.5,
+            "Rainbow": false
+          }
+        },
+        "Position": {
+          "Y": 776,
+          "X": 112
+        }
+      },
+      "FPS": {
+        "Enabled": true,
+        "Options": {
+          "Font": {
+            "Value": "Gotham"
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 0.5,
+            "Rainbow": false
+          }
+        },
+        "Position": {
+          "Y": 776,
+          "X": 8
+        }
+      },
+      "Keystrokes": {
+        "Enabled": true,
+        "Options": {
+          "Key background colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Show CPS Only": {
+            "Enabled": false
+          },
+          "CPS box colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Key Style": {
+            "Value": "Keyboard"
+          },
+          "Colour Mode": {
+            "Selected": [
+              "Everything"
+            ]
+          },
+          "Show Spacebar": {
+            "Enabled": true
+          },
+          "Mouse Style": {
+            "Value": "Button"
+          },
+          "Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Text colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Pressed key colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          }
+        },
+        "Position": {
+          "Y": 832,
+          "X": 232
+        }
+      },
+      "Memory": {
+        "Enabled": true,
+        "Options": {
+          "Font": {
+            "Value": "Gotham"
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 0.5,
+            "Rainbow": false
+          }
+        },
+        "Position": {
+          "Y": 824,
+          "X": 8
+        }
+      },
+      "ServerInfo": {
+        "Enabled": false,
+        "Options": {
+          "Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0.5490196,
+            "Value": 0,
+            "Opacity": 0.5,
+            "Rainbow": false
+          },
+          "Font": {
+            "Value": "Gotham"
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Server age": {
+            "Enabled": true
+          }
+        },
+        "Position": {
+          "Y": 0,
+          "X": 0
+        }
+      },
+      "Coords": {
+        "Enabled": false,
+        "Options": {
+          "Display Type": {
+            "Value": "Horizontal"
+          },
+          "Background Color": {
+            "Hue": 0.8333,
+            "Sat": 0.0385,
+            "Value": 0.102,
+            "Opacity": 0.4,
+            "Rainbow": false
+          },
+          "Render background": {
+            "Enabled": true
+          }
+        },
+        "Position": {
+          "Y": 0,
+          "X": 0
+        }
+      },
+      "Clock": {
+        "Enabled": true,
+        "Options": {
+          "Show date": {
+            "Enabled": true
+          },
+          "24 Hour Time": {
+            "Enabled": false
+          },
+          "Clock Type": {
+            "Value": "Analog"
+          },
+          "Background Color": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 0.4,
+            "Rainbow": false
+          },
+          "Render background": {
+            "Enabled": true
+          }
+        },
+        "Position": {
+          "Y": 872,
+          "X": 8
+        }
+      },
+      "Compass": {
+        "Enabled": false,
+        "Options": {
+          "Background Color": {
+            "Hue": 0.8333,
+            "Sat": 0.0385,
+            "Value": 0.102,
+            "Opacity": 0.4,
+            "Rainbow": false
+          },
+          "Render background": {
+            "Enabled": true
+          }
+        },
+        "Position": {
+          "Y": 0,
+          "X": 0
+        }
+      },
+      "Speedmeter": {
+        "Enabled": true,
+        "Options": {
+          "Font": {
+            "Value": "Gotham"
+          },
+          "Font Asset": {
+            "Value": ""
+          },
+          "Colour": {
+            "Hue": 0.5595238208770752,
+            "Sat": 0.5490195751190186,
+            "Value": 1,
+            "Opacity": 0.5,
+            "Rainbow": false
+          }
+        },
+        "Position": {
+          "Y": 824,
+          "X": 112
+        }
+      },
+      "MP3Player": {
+        "Enabled": false,
+        "Options": {
+          "Pulse Colour": {
+            "Hue": 0.7559524,
+            "Sat": 0,
+            "Value": 1,
+            "Opacity": 1,
+            "Rainbow": false
+          },
+          "Type": {
+            "Value": "FOV"
+          },
+          "Intensity": {
+            "Value": 55,
+            "Max": 100
+          },
+          "Play song": {
+            "Value": ""
+          },
+          "Regions": {
+            "Value": "Whole"
+          },
+          "Playlist": {
+            "ListEnabled": [],
+            "List": []
+          },
+          "Loop song": {
+            "Enabled": false
+          },
+          "Volume": {
+            "Value": 40,
+            "Max": 100
+          },
+          "Pulse to Beat": {
+            "Enabled": false
+          },
+          "Show HUD": {
+            "Enabled": true
+          },
+          "Shuffle": {
+            "Enabled": false
+          }
+        },
+        "Position": {
+          "Y": 344,
+          "X": 16
+        }
+      }
+    }
+  },
+  "name": "MascotV4"
+}

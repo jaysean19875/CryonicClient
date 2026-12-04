@@ -3735,7 +3735,7 @@ components = {
 		end
 		
 		if props.Profiles then
-			for _, item in {{'Public configs', 'Public configs'}, {'Export JSON', 'Export JSON'}, {'Import JSON', 'Import JSON'}, {'Changelog', 'Changelog'}} do
+			for _, item in {{'Public configs', 'Public configs'}, {'Export JSON', 'Export JSON'}, {'Import JSON', 'Import JSON'}} do
 				component:CreateButton({Name = item[1], Function = function() vape:OpenConfigCenter(item[2]) end})
 			end
 		end
@@ -3862,6 +3862,74 @@ components = {
 		component.Object = window
 		vape.Categories[props.Name] = component
 		
+		return component
+		
+	end,
+	ChangelogPrompt = function(props, children, api)
+		local component = {Active = true}
+		local veil = Instance.new('TextButton')
+		veil.Name = 'ChangelogPrompt'
+		veil.Text = ''
+		veil.AutoButtonColor = false
+		veil.BackgroundColor3 = Color3.new()
+		veil.BackgroundTransparency = 0.45
+		veil.Size = UDim2.fromScale(1, 1)
+		veil.ZIndex = 120
+		veil.Parent = children
+		local panel = Instance.new('Frame')
+		panel.Name = 'Prompt'
+		panel.AnchorPoint = Vector2.new(0.5, 0.5)
+		panel.Position = UDim2.fromScale(0.5, 0.5)
+		panel.Size = UDim2.new(0.9, 0, 0, 174)
+		panel.BackgroundColor3 = uipallet.Main
+		panel.BorderSizePixel = 0
+		panel.ZIndex = 121
+		panel.Parent = veil
+		local limit = Instance.new('UISizeConstraint')
+		limit.MaxSize = Vector2.new(420, 174)
+		limit.Parent = panel
+		addCorner(panel, UDim.new(0, 8))
+		local function text(value, y, size)
+			local label = Instance.new('TextLabel')
+			label.BackgroundTransparency = 1
+			label.FontFace = uipallet.Font
+			label.Text = value
+			label.TextColor3 = uipallet.Text
+			label.TextSize = size
+			label.TextWrapped = true
+			label.Size = UDim2.new(1, -36, 0, 36)
+			label.Position = UDim2.fromOffset(18, y)
+			label.ZIndex = 122
+			label.Parent = panel
+		end
+		text('New update', 14, 20)
+		text('Would you like to view the changelog?', 50, 14)
+		local function answer(show)
+			if not component.Active then return end
+			component:Destroy()
+			props.Function(show)
+		end
+		for index, name in {'Yes', 'No'} do
+			local button = Instance.new('TextButton')
+			button.Name, button.Text = name, name
+			button.AutoButtonColor = false
+			button.BackgroundColor3 = index == 1 and Color3.fromRGB(70, 145, 190) or color.Light(uipallet.Main, 0.09)
+			button.BorderSizePixel = 0
+			button.FontFace = uipallet.Font
+			button.TextColor3 = uipallet.Text
+			button.TextSize = 14
+			button.Position = UDim2.new((index - 1) * 0.5, index == 1 and 18 or 5, 1, -58)
+			button.Size = UDim2.new(0.5, -23, 0, 36)
+			button.ZIndex = 122
+			button.Parent = panel
+			addCorner(button, UDim.new(0, 4))
+			button.MouseButton1Click:Connect(function() answer(index == 1) end)
+		end
+		function component:Destroy()
+			self.Active = false
+			veil:Destroy()
+		end
+		component.Object = veil
 		return component
 		
 	end,
@@ -4304,7 +4372,7 @@ components = {
 		local function label(parent, text, pos, size)
 			return create('TextLabel', parent, {BackgroundTransparency = 1, Text = text, RichText = false, FontFace = uipallet.Font, TextColor3 = uipallet.Text, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Position = pos, Size = size, ZIndex = 103})
 		end
-		label(panel, 'Configs & changelog', UDim2.fromOffset(20, 10), UDim2.new(1, -80, 0, 32)).TextSize = 19
+		label(panel, props.ChangelogOnly and 'Changelog' or 'Configs & sharing', UDim2.fromOffset(20, 10), UDim2.new(1, -80, 0, 32)).TextSize = 19
 		local function button(parent, text, pos, size, fn)
 			local obj = create('TextButton', parent, {Name = text, AutoButtonColor = false, Text = text, RichText = false, FontFace = uipallet.Font, TextSize = 13, TextColor3 = uipallet.Text, BackgroundColor3 = color.Light(uipallet.Main, 0.09), BorderSizePixel = 0, Position = pos, Size = size, ZIndex = 104})
 			addCorner(obj, UDim.new(0, 4))
@@ -4313,7 +4381,7 @@ components = {
 		end
 		local close = button(panel, 'Close', UDim2.new(1, -76, 0, 12), UDim2.fromOffset(56, 28), function() component:Close() end)
 		local tabs = {}
-		local modes = {'Public configs', 'Export JSON', 'Import JSON', 'Changelog'}
+		local modes = props.ChangelogOnly and {'Changelog'} or {'Public configs', 'Export JSON', 'Import JSON'}
 		local status = label(panel, '', UDim2.new(0, 20, 1, -47), UDim2.new(1, -40, 0, 36))
 		status.TextWrapped, status.TextSize = true, 12
 		status.TextColor3 = color.Dark(uipallet.Text, 0.25)
@@ -4425,20 +4493,22 @@ components = {
 			elseif component.Tab == 'Export JSON' then component:Open('Export JSON') end
 		end)
 		for index, mode in modes do
-			tabs[mode] = button(panel, mode, UDim2.new((index - 1) / 4, 15, 0, 54), UDim2.new(0.25, -20, 0, 30), function() component:Open(mode) end)
+			tabs[mode] = button(panel, mode, UDim2.new((index - 1) / #modes, 15, 0, 54), UDim2.new(1 / #modes, -20, 0, 30), function() component:Open(mode) end)
 			tabs[mode].TextScaled = true
 			create('UITextSizeConstraint', tabs[mode], {MinTextSize = 10, MaxTextSize = 13})
 		end
 		function component:Open(mode)
 			if not self.Active then return end
 			self.Generation += 1
-			self.Tab = table.find(modes, mode) and mode or 'Public configs'
+			self.Tab = table.find(modes, mode) and mode or modes[1]
 			veil.Visible = true
 			body.CanvasPosition = Vector2.zero
 			clearRows()
 			local json = self.Tab == 'Import JSON' or self.Tab == 'Export JSON'
 			editor.Visible, rows.Visible = json, not json
 			nameBox.Visible = self.Tab ~= 'Changelog'
+			body.Position = UDim2.fromOffset(20, self.Tab == 'Changelog' and 96 or 139)
+			body.Size = UDim2.new(1, -40, 1, self.Tab == 'Changelog' and -200 or -243)
 			nameBox.Text = ''
 			nameBox.TextEditable = self.Tab ~= 'Export JSON'
 			secondary.Visible = json
@@ -9988,11 +10058,40 @@ function vape:InstallPublicConfig(row, name)
 	return self:ImportConfigJSON(body, name ~= '' and name or row.name)
 end
 function vape:OpenConfigCenter(tab)
-	if not self.ConfigCenterUI then
-		self.ConfigCenterUI = components.ConfigCenter({}, clickgui, self)
-		self:Clean(function() self.ConfigCenterUI:Destroy() end)
+	local changelog = tab == 'Changelog'
+	local key = changelog and 'ChangelogUI' or 'ConfigCenterUI'
+	if not self[key] then
+		local view = components.ConfigCenter({ChangelogOnly = changelog}, changelog and scaledgui or clickgui, self)
+		self[key] = view
+		self:Clean(function() view:Destroy() end)
 	end
-	self.ConfigCenterUI:Open(tab or 'Public configs')
+	self[key]:Open(tab or 'Public configs')
+end
+function vape:PromptChangelog()
+	if self.ChangelogPrompted then return end
+	self.ChangelogPrompted = true
+	task.delay(0.65, function()
+		if self.ThreadFix then setthreadidentity(8) end
+		if not self.gui or not self.gui.Parent then return end
+		local ok, body = pcall(source.Read, 'libraries/changelog.json')
+		if not ok then return end
+		local decoded, history = pcall(httpService.JSONDecode, httpService, body)
+		if not decoded or type(history) ~= 'table' or type(history.entries) ~= 'table' or #history.entries == 0 then return end
+		if not self.gui or not self.gui.Parent then return end
+		local revision = source.Hash(body)
+		local marker = 'MeowClient/profiles/changelog-seen.json'
+		local seen = loadJson(marker)
+		shared.MeowClientChangelogSeen = shared.MeowClientChangelogSeen or {}
+		if (seen and seen.Revision == revision) or shared.MeowClientChangelogSeen[revision] then return end
+		local prompt = components.ChangelogPrompt({Function = function(show)
+			if show and self.gui and self.gui.Parent then self:OpenConfigCenter('Changelog') end
+		end}, scaledgui, self)
+		self.ChangelogPrompt = prompt
+		self:Clean(function() prompt:Destroy() end)
+		-- Remember display immediately, including No, reloads and teleporting away.
+		shared.MeowClientChangelogSeen[revision] = true
+		pcall(writefile, marker, httpService:JSONEncode({Revision = revision}))
+	end)
 end
 
 

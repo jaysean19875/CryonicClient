@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "configs": []
+  "configs": [
+    {
+      "id": "mascotv4-lobby",
+      "name": "MascotV4 Lobby",
+      "author": "Mascot",
+      "description": "MascotV4 settings for the BedWars lobby.",
+      "placeId": "6872265039",
+      "file": "bedwars-lobby/mascotv4.json"
+    }
+  ]
 }
