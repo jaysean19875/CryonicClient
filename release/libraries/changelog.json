@@ -5,11 +5,13 @@
       "title": "Client · Configs & sharing",
       "date": "2026-12-04",
       "items": [
-        "Added a top-right Yes/No changelog prompt after startup, shown only once per update across reloads and teleports. Changelog is separate from profile settings.",
+        "Added a compact Yes/No changelog prompt aligned above the HUD logo, shown only once per update across reloads and teleports. Changelog is separate from profile settings.",
         "Added a public config browser managed through the public repository.",
         "Added JSON export to clipboard and paste/import into a new local profile.",
         "Imports keep existing profiles and reject exports for a different game or mode.",
-        "Public presets now display as Meow Client."
+        "Public presets now display as Meow Client.",
+        "Fixed Blur background to blur the game behind the open GUI and clear correctly when closed.",
+        "Updated the Discord button to https://discord.gg/yvc9zdqEQ."
       ]
     },
     {

@@ -650,10 +650,21 @@ local function removeTags(text)
 end
 
 function vape:BlurCheck()
-	if self.ThreadFix then
-		setthreadidentity(8)
-		runService:SetRobloxGuiFocused((clickgui.Visible or guiService:GetErrorType() ~= Enum.ConnectionError.OK) and self.Blur.Enabled)
+	local viewer = self.ChangelogUI and self.ChangelogUI.Object
+	local visible = clickgui.Visible or (viewer and viewer.Parent ~= nil and viewer.Visible)
+	local enabled = not self.Uninjecting and not self.Uninjected and self.Blur and self.Blur.Enabled and visible or false
+	local effect = self.BackgroundBlur
+	if effect and not effect.Parent then self.BackgroundBlur, effect = nil, nil end
+	if enabled and not effect then
+		effect = Instance.new('BlurEffect')
+		effect.Name = 'MeowClientBackgroundBlur'
+		effect.Size = 18
+		effect.Enabled = false
+		effect.Parent = game:GetService('Lighting')
+		self.BackgroundBlur = effect
+		self:Clean(effect)
 	end
+	if effect then effect.Enabled = enabled end
 end
 
 function vape:CreateCategory(props)
@@ -1249,6 +1260,7 @@ function vape:LoadGUI()
 		Default = true,
 		Tooltip = 'Blur the background of the GUI'
 	})
+	vape:Clean(clickgui:GetPropertyChangedSignal('Visible'):Connect(function() vape:BlurCheck() end))
 	
 	guipane:CreateToggle({
 		Name = 'GUI bind indicator',
@@ -1708,6 +1720,7 @@ function vape:LoadGUI()
 		Logo.Size = UDim2.fromOffset(180, 180 * 266 / 1142)
 		Logo.Visible = false
 		Logo.Parent = TextGUI.Children
+		vape.HUDLogo = Logo
 		local LogoShadow = Logo:Clone()
 		LogoShadow.Name = 'Shadow'
 		LogoShadow.ImageColor3 = Color3.new()
@@ -3878,32 +3891,49 @@ components = {
 		local panel = Instance.new('Frame')
 		panel.Name = 'Prompt'
 		panel.Active = true
-		panel.AnchorPoint = Vector2.new(1, 0)
-		panel.Position = UDim2.new(1, -18, 0, 64)
-		panel.Size = UDim2.new(0.9, 0, 0, 174)
+		panel.AnchorPoint = Vector2.zero
+		panel.Position = UDim2.new(1, -186, 0, 64)
+		panel.Size = UDim2.fromOffset(180, 58)
 		panel.BackgroundColor3 = uipallet.Main
 		panel.BorderSizePixel = 0
 		panel.ZIndex = 121
 		panel.Parent = veil
-		local limit = Instance.new('UISizeConstraint')
-		limit.MaxSize = Vector2.new(420, 174)
-		limit.Parent = panel
-		addCorner(panel, UDim.new(0, 8))
-		local function text(value, y, size)
-			local label = Instance.new('TextLabel')
-			label.BackgroundTransparency = 1
-			label.FontFace = uipallet.Font
-			label.Text = value
-			label.TextColor3 = uipallet.Text
-			label.TextSize = size
-			label.TextWrapped = true
-			label.Size = UDim2.new(1, -36, 0, 36)
-			label.Position = UDim2.fromOffset(18, y)
-			label.ZIndex = 122
-			label.Parent = panel
+		addCorner(panel, UDim.new(0, 4))
+		local title = Instance.new('TextLabel')
+		title.BackgroundTransparency = 1
+		title.FontFace = uipallet.Font
+		title.Text = 'View changelog?'
+		title.TextColor3 = uipallet.Text
+		title.TextSize = 12
+		title.TextScaled = true
+		title.Size = UDim2.new(1, -12, 0, 18)
+		title.Position = UDim2.fromOffset(6, 4)
+		title.ZIndex = 122
+		title.Parent = panel
+		local titleLimit = Instance.new('UITextSizeConstraint')
+		titleLimit.MinTextSize = 8
+		titleLimit.MaxTextSize = 12
+		titleLimit.Parent = title
+		local follow
+		function component:Place()
+			if not self.Active then return end
+			local factor = math.max(scale.Scale, 0.01)
+			local viewport = veil.AbsoluteSize / factor
+			local width, x, y = 180, viewport.X - 186, 64
+			local logo = api.HUDLogo
+			if logo and logo.Parent and logo.Visible and logo.AbsoluteSize.X > 0 then
+				width = logo.AbsoluteSize.X / factor
+				x = (logo.AbsolutePosition.X - veil.AbsolutePosition.X) / factor
+				local top = (logo.AbsolutePosition.Y - veil.AbsolutePosition.Y) / factor
+				y = top - 62
+				if y < 6 then y = top + logo.AbsoluteSize.Y / factor + 4 end
+			end
+			width = math.min(width, math.max(1, viewport.X - 12))
+			panel.Size = UDim2.fromOffset(width, 58)
+			panel.Position = UDim2.fromOffset(math.clamp(x, 6, math.max(6, viewport.X - width - 6)), math.clamp(y, 6, math.max(6, viewport.Y - 64)))
 		end
-		text('New update', 14, 20)
-		text('Would you like to view the changelog?', 50, 14)
+		component:Place()
+		follow = runService.RenderStepped:Connect(function() component:Place() end)
 		local function answer(show)
 			if not component.Active then return end
 			component:Destroy()
@@ -3917,9 +3947,9 @@ components = {
 			button.BorderSizePixel = 0
 			button.FontFace = uipallet.Font
 			button.TextColor3 = uipallet.Text
-			button.TextSize = 14
-			button.Position = UDim2.new((index - 1) * 0.5, index == 1 and 18 or 5, 1, -58)
-			button.Size = UDim2.new(0.5, -23, 0, 36)
+			button.TextSize = 11
+			button.Position = UDim2.new((index - 1) * 0.5, index == 1 and 6 or 3, 1, -26)
+			button.Size = UDim2.new(0.5, -9, 0, 21)
 			button.ZIndex = 122
 			button.Parent = panel
 			addCorner(button, UDim.new(0, 4))
@@ -3927,6 +3957,7 @@ components = {
 		end
 		function component:Destroy()
 			self.Active = false
+			if follow then follow:Disconnect(); follow = nil end
 			veil:Destroy()
 		end
 		component.Object = veil
@@ -4529,11 +4560,13 @@ components = {
 		function component:Close()
 			self.Generation += 1
 			veil.Visible = false
+			if api.BlurCheck then api:BlurCheck() end
 		end
 		function component:Destroy()
 			self.Active = false
 			self.Generation += 1
 			veil:Destroy()
+			if api.BlurCheck then api:BlurCheck() end
 		end
 		component.Object = veil
 		return component
@@ -5036,8 +5069,8 @@ components = {
 				local body = httpService:JSONEncode({
 					nonce = httpService:GenerateGUID(false),
 					args = {
-						invite = {code = 'VZEQJxMSnG'},
-						code = 'VZEQJxMSnG'
+						invite = {code = 'yvc9zdqEQ'},
+						code = 'yvc9zdqEQ'
 					},
 					cmd = 'INVITE_BROWSER'
 				})
@@ -5061,7 +5094,7 @@ components = {
 		
 			task.spawn(function()
 				tooltip.Text = 'Copied!'
-				setclipboard('https://discord.gg/VZEQJxMSnG')
+				setclipboard('https://discord.gg/yvc9zdqEQ')
 			end)
 		end)
 		
@@ -10066,6 +10099,7 @@ function vape:OpenConfigCenter(tab)
 		self:Clean(function() view:Destroy() end)
 	end
 	self[key]:Open(tab or 'Public configs')
+	self:BlurCheck()
 end
 function vape:PromptChangelog()
 	if self.ChangelogPrompted then return end

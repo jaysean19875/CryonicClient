@@ -3966,7 +3966,7 @@ function mainapi:CreateWelcome()
 	for index, entry in {
 		{Heading = 'Open and close the menu', Body = 'Press '..table.concat(mainapi.Keybind, ' + '):upper()..'. Rebind it from the settings window'},
 		{Heading = 'Configs live in the repo', Body = 'Settings has a Download configs button, then pick one in Profiles to load it'},
-		{Heading = 'Anything broken or missing', Body = 'discord.gg/aYu5c9v9zv, copied to your clipboard by the button below'}
+		{Heading = 'Anything broken or missing', Body = 'discord.gg/yvc9zdqEQ, copied to your clipboard by the button below'}
 	} do
 		local row = Instance.new('Frame')
 		row.Name = 'Row'..index
@@ -4018,7 +4018,7 @@ function mainapi:CreateWelcome()
 		end},
 		{Text = 'Copy discord', Action = function()
 			if setclipboard then
-				setclipboard('https://discord.gg/aYu5c9v9zv')
+				setclipboard('https://discord.gg/yvc9zdqEQ')
 			end
 			mainapi:CreateNotification('AetherV2', 'Discord invite copied to your clipboard', 5, 'info')
 		end},
