@@ -7,10 +7,25 @@ shared.MascotV4SourceRoot = 'MeowClient/'
 local function runMain(...)
 local license = ... or {}
 if type(license) ~= 'table' then license = {} end
+shared.MeowClientCloset = license.Closet == true
+if not shared.MeowClientCompile then
+ local rawCompile = loadstring
+ local quietPrefix = 'local print, warn = function() end, function() end\nlocal loadstring = shared.MeowClientCompile or loadstring\n'
+ shared.MeowClientCompile = function(body, name)
+  if shared.MeowClientCloset and type(body) == 'string' then return rawCompile(quietPrefix..body, name) end
+  return rawCompile(body, name)
+ end
+end
+local loadstring = shared.MeowClientCompile
+local outputWarning = warn
+local warn = function(...) if not shared.MeowClientCloset then outputWarning(...) end end
 local source = assert(loadstring(readfile('MeowClient/libraries/source.lua'), 'MeowClient source'))()
 source.Migrate()
 local loading = shared.MeowClientLoading
-if not loading or not loading.Active then
+if shared.MeowClientCloset then
+ if loading then loading:Destroy() end
+ loading = nil
+elseif not loading or not loading.Active then
 	local screenOk, screen = pcall(function()
 		return assert(loadstring(source.Read('libraries/loading.lua'), 'MeowClient loading'))()(source)
 	end)
@@ -589,7 +604,8 @@ local players = game:GetService('Players')
 while not players.LocalPlayer do players:GetPropertyChangedSignal('LocalPlayer'):Wait() end
 players.LocalPlayer:WaitForChild('PlayerGui')
 shared.vapereload = true
-assert(loadstring(readfile('MeowClient/init.lua'), 'MeowClient loader'))()]]
+assert(loadstring(readfile('MeowClient/init.lua'), 'MeowClient loader'))({Closet = __MEOW_CLOSET__})]]
+			teleportScript = teleportScript:gsub('__MEOW_CLOSET__', tostring(shared.MeowClientCloset == true))
 			if shared.VapeDeveloper then
 				teleportScript = 'shared.VapeDeveloper = true\n'..teleportScript
 			end
@@ -927,7 +943,7 @@ end
 
 -- Serialize the complete launch, including yielding uninject callbacks.
 if shared.MascotV4MainLaunching then
-	warn("[MeowClient] A launch is already running; wait for it to finish.")
+	if not shared.MeowClientCloset then warn("[MeowClient] A launch is already running; wait for it to finish.") end
 	return
 end
 shared.MascotV4MainLaunching = true

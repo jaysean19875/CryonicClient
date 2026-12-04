@@ -55967,11 +55967,11 @@ run(function()
 					vape:Uninject()
 				end)
 
-				game:GetService("StarterGui"):SetCore("SendNotification", {
+				if not shared.MeowClientCloset then game:GetService("StarterGui"):SetCore("SendNotification", {
 					Title = "StaffDetector",
 					Text = ("Staff Detected (%*)\n%* (%*)"):format(arg2, arg.Name, arg.UserId),
 					Duration = 60,
-				})
+				}) end
 			elseif v13.Value == "Requeue" then
 				bedwars.QueueController:joinQueue(store.queueType)
 			elseif v13.Value == "Profile" then

@@ -9803,11 +9803,11 @@ run(function()
 			task.spawn(function()
 				vape:Uninject()
 			end)
-			game:GetService('StarterGui'):SetCore('SendNotification', {
+			if not shared.MeowClientCloset then game:GetService('StarterGui'):SetCore('SendNotification', {
 				Title = 'StaffDetector',
 				Text = 'Staff Detected\n'..plr.Name,
 				Duration = 60
-			})
+			}) end
 		elseif Mode.Value == 'Leave' then
 			task.wait(1)
 			lplr:Kick('StaffDetector: '..plr.Name..' joined')

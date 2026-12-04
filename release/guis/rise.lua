@@ -2532,6 +2532,7 @@ end
 
 local notifs = {}
 function mainapi:CreateNotification(title, text, duration, type, continued)
+ if shared.MeowClientCloset then return end
 	if #notifs > 0 and not continued then
 		table.insert(notifs, {
 			title,

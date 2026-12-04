@@ -1,3 +1,15 @@
+local launchOptions = ...
+if type(launchOptions) ~= 'table' then launchOptions = {} end
+shared.MeowClientCloset = launchOptions.Closet == true
+local rawCompile = loadstring
+local quietPrefix = 'local print, warn = function() end, function() end\nlocal loadstring = shared.MeowClientCompile or loadstring\n'
+shared.MeowClientCompile = function(body, name)
+ if shared.MeowClientCloset and type(body) == 'string' then return rawCompile(quietPrefix..body, name) end
+ return rawCompile(body, name)
+end
+local loadstring = shared.MeowClientCompile
+local outputWarning = warn
+local warn = function(...) if not shared.MeowClientCloset then outputWarning(...) end end
 local loading
 local function runLoader(...)
 local function exists(path)
@@ -15,11 +27,13 @@ end
 local source = assert(loadstring(readfile(libraryPath), 'MeowClient source'))()
 source.Migrate()
 if shared.MeowClientLoading then shared.MeowClientLoading:Destroy() end
+if not shared.MeowClientCloset then
 local screenOk, screen = pcall(function()
 	return assert(loadstring(source.Read('libraries/loading.lua'), 'MeowClient loading'))()(source)
 end)
 if screenOk then loading = screen; shared.MeowClientLoading = screen
 else warn('[MeowClient] Loading screen unavailable: '..tostring(screen)) end
+end
 local function fetchVerified(rel, hash)
 	local failure
 	for attempt = 1, 3 do

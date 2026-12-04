@@ -5,6 +5,7 @@
       "title": "Client · Configs & sharing",
       "date": "2026-12-04",
       "items": [
+        "Added optional Closet loader mode to suppress Meow notifications, console messages, the loading screen and automatic changelog prompts; persists across teleports.",
         "Background Theme hue selection now applies a visible tint instead of keeping the original almost-grey saturation. Saturation and brightness remain adjustable.",
         "Added Background Theme below GUI Theme to customize and save the UI background colour.",
         "Added a translucent top-right update prompt that slides in from the right and out on dismissal. It appears once per update across reloads and teleports.",

@@ -744,6 +744,7 @@ function vape:CreateCategoryList(props)
 end
 
 function vape:CreateNotification(title, text, duration, type)
+ if shared.MeowClientCloset then return end
 	if not self.Notifications.Enabled then
 		return
 	end
@@ -10242,6 +10243,7 @@ function vape:OpenConfigCenter(tab)
 	self:BlurCheck()
 end
 function vape:PromptChangelog()
+ if shared.MeowClientCloset then return end
 	if self.ChangelogPrompted then return end
 	self.ChangelogPrompted = true
 	task.delay(0.65, function()

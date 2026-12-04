@@ -1,4 +1,5 @@
 return function(source)
+ if shared.MeowClientCloset then return nil end
 	local loading = {Active = true, Progress = 0, Shown = 0, Stages = {}, Packs = {}, Sources = {}}
 	local weights = {files = 0.15, sources = 0.2, gui = 0.1, modules = 0.5, config = 0.05}
 	local gui, fill, logo, background, connection, center, limit, status, fallbackLogo
