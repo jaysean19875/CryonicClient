@@ -18457,6 +18457,12 @@ run(function()
 		end)
 	end
 
+	local function HiddenGui()
+		if type(gethui) ~= "function" then return nil end
+		local ok, root = pcall(gethui)
+		return ok and typeof(root) == "Instance" and root or nil
+	end
+
 	local function Watch(Root: Instance?)
 		if not Root then
 			return
@@ -18540,7 +18546,7 @@ run(function()
 				end
 				LevelHook.Refresh()
 				HookChat()
-				for _, v: Instance in {LocalPlayer:FindFirstChildOfClass("PlayerGui"), CoreGui, gethui and gethui() or nil, workspace} do
+				for _, v: Instance in {LocalPlayer:FindFirstChildOfClass("PlayerGui"), CoreGui, HiddenGui(), workspace} do
 					Watch(v)
 				end
 
