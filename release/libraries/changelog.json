@@ -13,7 +13,8 @@
         "Public presets now display as Meow Client.",
         "Fixed Blur background to blur the game behind the open GUI and clear correctly when closed.",
         "Updated the Discord button to https://discord.gg/yvc9zdqEQ.",
-        "Fixed the loader crashing on fresh installs or missing cached bundles, in both the lobby and matches."
+        "Fixed the loader crashing on fresh installs or missing cached bundles, in both the lobby and matches.",
+        "Prevented startup crashes when an executor cannot register local images; added protected path/API fallbacks and text logos."
       ]
     },
     {

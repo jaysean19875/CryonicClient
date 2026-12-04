@@ -1,7 +1,7 @@
 return function(source)
 	local loading = {Active = true, Progress = 0, Shown = 0, Stages = {}, Packs = {}, Sources = {}}
 	local weights = {files = 0.15, sources = 0.2, gui = 0.1, modules = 0.5, config = 0.05}
-	local gui, fill, logo, background, connection, center, limit, status
+	local gui, fill, logo, background, connection, center, limit, status, fallbackLogo
 	local started = os.clock()
 	local services = game:GetService('RunService')
 
@@ -98,6 +98,7 @@ return function(source)
 		self.Opacity = opacity
 		if background then background.BackgroundTransparency = 1 - opacity * 0.7 end
 		if logo then logo.ImageTransparency = 1 - opacity end
+		if fallbackLogo then fallbackLogo.TextTransparency = 1 - opacity end
 		if status then status.TextTransparency = 1 - opacity end
 		if self.Track then self.Track.BackgroundTransparency = 1 - opacity * 0.8 end
 		if fill then fill.BackgroundTransparency = 1 - opacity end
@@ -110,9 +111,23 @@ return function(source)
 		assert(parent, 'PlayerGui is not ready')
 		local body = source.Read('assets/new/MeowClient logo.png')
 		local assetPath = 'MeowClient/assets/registered/loading-'..source.Hash(body)..'.png'
-		source.Ensure('MeowClient/assets/registered')
-		if not isfile(assetPath) then writefile(assetPath, body) end
-		local asset = (getcustomasset or getsynasset)(assetPath)
+		local stagedOk = pcall(function()
+			source.Ensure('MeowClient/assets/registered')
+			local ok, saved = pcall(readfile, assetPath)
+			if not ok or saved ~= body then writefile(assetPath, body) end
+		end)
+		local asset = ''
+		local loaders = {}
+		if type(getcustomasset) == 'function' then table.insert(loaders, getcustomasset) end
+		if type(getsynasset) == 'function' and getsynasset ~= getcustomasset then table.insert(loaders, getsynasset) end
+		for _, loader in loaders do
+			for _, path in stagedOk and {assetPath, 'MeowClient/assets/new/MeowClient logo.png'} or {'MeowClient/assets/new/MeowClient logo.png'} do
+				local success, id = pcall(loader, path)
+				if success and type(id) == 'string' and id ~= '' then asset = id; break end
+			end
+			if asset ~= '' then break end
+		end
+
 		gui = Instance.new('ScreenGui')
 		gui.Name = 'MeowClientLoading'
 		gui.IgnoreGuiInset = true
@@ -146,6 +161,18 @@ return function(source)
 		logo.ScaleType = Enum.ScaleType.Fit
 		logo.Size = UDim2.fromScale(1, 266 / 321)
 		logo.Parent = center
+		if asset == '' then
+			fallbackLogo = Instance.new('TextLabel')
+			fallbackLogo.Name = 'FallbackLogo'
+			fallbackLogo.BackgroundTransparency = 1
+			fallbackLogo.Font = Enum.Font.GothamBold
+			fallbackLogo.Text = 'MeowClient'
+			fallbackLogo.TextColor3 = Color3.new(1, 1, 1)
+			fallbackLogo.TextScaled = true
+			fallbackLogo.TextTransparency = 1
+			fallbackLogo.Size = UDim2.fromScale(1, 1)
+			fallbackLogo.Parent = logo
+		end
 		local track = Instance.new('Frame')
 		track.Position = UDim2.fromScale(0.1, 0.95)
 		track.Size = UDim2.new(0.8, 0, 0, 5)

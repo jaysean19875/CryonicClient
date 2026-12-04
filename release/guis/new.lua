@@ -120,22 +120,45 @@ end
 
 
 local assetcache = {}
+local assetWarningShown = false
+local function assetWarning()
+	if assetWarningShown then return end
+	assetWarningShown = true
+	warn('[MeowClient] Some local images could not be registered by your executor; continuing with available images and text logos.')
+end
 getvapeasset = function(path)
-	if assetcache[path] then return assetcache[path] end
+	if assetcache[path] ~= nil then return assetcache[path] end
 	local source = shared.MascotV4Source
-	local body = source.Read(path)
+	local readOk, body = pcall(source.Read, path)
+	if not readOk or type(body) ~= 'string' or body == '' then
+		assetcache[path] = ''
+		assetWarning()
+		return ''
+	end
 	local staged = 'MeowClient/assets/registered/gui-'..source.Hash(body)..'.'..(path:match('%.([^%.]+)$') or 'png')
-	source.Ensure('MeowClient/assets/registered')
-	if not isfile(staged) then writefile(staged, body) end
-	local loadAsset = getcustomasset or getsynasset
-	local id = loadAsset and loadAsset(staged) or ''
-	assetcache[path] = id
-	return id
+	local stagedOk = pcall(function()
+		source.Ensure('MeowClient/assets/registered')
+		local ok, saved = pcall(readfile, staged)
+		if not ok or saved ~= body then writefile(staged, body) end
+	end)
+	local paths = stagedOk and {staged, path} or {path}
+	local loaders = {}
+	if type(getcustomasset) == 'function' then table.insert(loaders, getcustomasset) end
+	if type(getsynasset) == 'function' and getsynasset ~= getcustomasset then table.insert(loaders, getsynasset) end
+	for _, loader in loaders do
+		for _, candidate in paths do
+			local ok, id = pcall(loader, candidate)
+			if ok and type(id) == 'string' and id ~= '' then assetcache[path] = id; return id end
+		end
+	end
+	assetcache[path] = ''
+	assetWarning()
+	return ''
 end
 local getcustomasset = getvapeasset
 local getfontsize = getfontbounds
 vape.Libraries.getcustomasset = getvapeasset
-vape.Libraries.getfontsize = getfontbounds
+vape.Libraries.getfontsize = getfontsize
 
 
 local hudgrid = {}
@@ -1715,6 +1738,17 @@ function vape:LoadGUI()
 		MascotArtwork.Position = UDim2.fromScale(0, 0)
 		MascotArtwork.Image = getvapeasset('MeowClient/assets/new/MeowClient logo.png')
 		MascotArtwork.Parent = Logo
+		if MascotArtwork.Image == '' then
+			local fallback = Instance.new('TextLabel')
+			fallback.Name = 'FallbackBrand'
+			fallback.BackgroundTransparency = 1
+			fallback.FontFace = uipallet.FontBold
+			fallback.Text = 'MeowClient'
+			fallback.TextColor3 = Color3.new(1, 1, 1)
+			fallback.TextScaled = true
+			fallback.Size = UDim2.fromScale(1, 1)
+			fallback.Parent = Logo
+		end
 		Logo.Name = 'Logo'
 		Logo.Position = UDim2.new(1, -186, 0, 3)
 		Logo.Size = UDim2.fromOffset(180, 180 * 266 / 1142)
@@ -1731,6 +1765,8 @@ function vape:LoadGUI()
 		LogoShadow.Visible = true
 		LogoShadow.ZIndex = 0
 		LogoShadow.Parent = Logo
+		local fallbackShadow = LogoShadow:FindFirstChild('FallbackBrand')
+		if fallbackShadow then fallbackShadow.TextColor3 = Color3.new(); fallbackShadow.TextTransparency = 0.65 end
 		local LogoGradient = Instance.new('UIGradient')
 		LogoGradient.Rotation = 90
 		LogoGradient.Parent = Logo
@@ -4992,6 +5028,17 @@ components = {
 		artwork.Position = UDim2.fromScale(0, 0)
 		artwork.Image = getvapeasset('MeowClient/assets/new/MeowClient logo.png')
 		artwork.Parent = logo
+		if artwork.Image == '' then
+			local fallback = Instance.new('TextLabel')
+			fallback.Name = 'FallbackBrand'
+			fallback.BackgroundTransparency = 1
+			fallback.FontFace = uipallet.FontBold
+			fallback.Text = 'MeowClient'
+			fallback.TextColor3 = Color3.new(1, 1, 1)
+			fallback.TextScaled = true
+			fallback.Size = UDim2.fromScale(1, 1)
+			fallback.Parent = logo
+		end
 		logo.ImageColor3 = select(3, uipallet.Main:ToHSV()) > 0.5 and uipallet.Text or Color3.new(1, 1, 1)
 		logo.Name = 'VapeLogo'
 		logo.Position = UDim2.fromOffset(12, 4)
