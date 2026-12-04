@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "title": "Client · Configs & sharing",
+      "date": "2026-12-04",
+      "items": [
+        "Added an in-client changelog under Settings and profile settings.",
+        "Added a public config browser managed through the public repository.",
+        "Added JSON export to clipboard and paste/import into a new local profile.",
+        "Imports keep existing profiles and reject exports for a different game or mode."
+      ]
+    },
+    {
+      "title": "BedWars",
+      "date": "2026-12-04",
+      "items": [
+        "Fixed NameHider failing to enable when the executor hidden UI root is unavailable, in both lobby and matches.",
+        "Added AntiVoid Lower by (0–100 studs) for more room to activate InfiniteFly.",
+        "Breaker prioritizes exposed beds and switches to the bed when an opening appears."
+      ]
+    },
+    {
+      "title": "Client · Loading",
+      "date": "2026-12-03",
+      "items": [
+        "Startup installs the shared core and current game instead of the entire release.",
+        "Optional Minecraft assets install when the feature is enabled.",
+        "Added current download filenames, retries, caching and interrupted-install recovery.",
+        "Small updates download changed files instead of whole bundles.",
+        "Chat tags retain a saved list when the hosted list is unavailable."
+      ]
+    }
+  ]
+}

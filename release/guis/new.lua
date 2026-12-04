@@ -1109,6 +1109,8 @@ function vape:LoadGUI()
 	]]
 	
 	local general = vape.Categories.Main.Settings:CreateSettingsPane({Name = 'General'})
+	general:CreateButton({Name = 'Changelog', Function = function() vape:OpenConfigCenter('Changelog') end})
+	general:CreateButton({Name = 'Configs & sharing', Function = function() vape:OpenConfigCenter('Public configs') end})
 	local settingConnections = {}
 	vape.MultiKeybind = general:CreateToggle({
 		Name = 'Enable Multi-Keybinding',
@@ -3732,6 +3734,12 @@ components = {
 			end
 		end
 		
+		if props.Profiles then
+			for _, item in {{'Public configs', 'Public configs'}, {'Export JSON', 'Export JSON'}, {'Import JSON', 'Import JSON'}, {'Changelog', 'Changelog'}} do
+				component:CreateButton({Name = item[1], Function = function() vape:OpenConfigCenter(item[2]) end})
+			end
+		end
+		
 		addbutton.MouseEnter:Connect(function()
 			addbutton.ImageTransparency = 0
 		end)
@@ -3815,6 +3823,7 @@ components = {
 		end)
 		
 		settings.MouseButton1Click:Connect(function()
+			if props.Profiles and not component.Expanded then component:Expand() end
 			childrentwo.Visible = not childrentwo.Visible
 		end)
 		
@@ -4277,6 +4286,186 @@ components = {
 		
 		api.Options[props.Name] = component
 		
+		return component
+		
+	end,
+	ConfigCenter = function(props, children, api)
+		local component = {Active = true, Generation = 0, Tab = 'Public configs'}
+		local function create(class, parent, props)
+			local obj = Instance.new(class)
+			for key, value in props do obj[key] = value end
+			obj.Parent = parent
+			return obj
+		end
+		local veil = create('TextButton', children, {Name = 'ConfigCenter', Text = '', AutoButtonColor = false, BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 100})
+		local panel = create('Frame', veil, {Name = 'Panel', AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.92, 0.82), BackgroundColor3 = uipallet.Main, BorderSizePixel = 0, ZIndex = 101})
+		create('UISizeConstraint', panel, {MaxSize = Vector2.new(740, 580)})
+		addCorner(panel, UDim.new(0, 8))
+		local function label(parent, text, pos, size)
+			return create('TextLabel', parent, {BackgroundTransparency = 1, Text = text, RichText = false, FontFace = uipallet.Font, TextColor3 = uipallet.Text, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Position = pos, Size = size, ZIndex = 103})
+		end
+		label(panel, 'Configs & changelog', UDim2.fromOffset(20, 10), UDim2.new(1, -80, 0, 32)).TextSize = 19
+		local function button(parent, text, pos, size, fn)
+			local obj = create('TextButton', parent, {Name = text, AutoButtonColor = false, Text = text, RichText = false, FontFace = uipallet.Font, TextSize = 13, TextColor3 = uipallet.Text, BackgroundColor3 = color.Light(uipallet.Main, 0.09), BorderSizePixel = 0, Position = pos, Size = size, ZIndex = 104})
+			addCorner(obj, UDim.new(0, 4))
+			obj.MouseButton1Click:Connect(fn)
+			return obj
+		end
+		local close = button(panel, 'Close', UDim2.new(1, -76, 0, 12), UDim2.fromOffset(56, 28), function() component:Close() end)
+		local tabs = {}
+		local modes = {'Public configs', 'Export JSON', 'Import JSON', 'Changelog'}
+		local status = label(panel, '', UDim2.new(0, 20, 1, -47), UDim2.new(1, -40, 0, 36))
+		status.TextWrapped, status.TextSize = true, 12
+		status.TextColor3 = color.Dark(uipallet.Text, 0.25)
+		local nameBox = create('TextBox', panel, {Name = 'ProfileName', BackgroundColor3 = color.Light(uipallet.Main, 0.04), BorderSizePixel = 0, ClearTextOnFocus = false, Text = '', PlaceholderText = 'Name for the new local profile', FontFace = uipallet.Font, TextColor3 = uipallet.Text, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(20, 95), Size = UDim2.new(1, -40, 0, 32), ZIndex = 103})
+		addCorner(nameBox)
+		local body = create('ScrollingFrame', panel, {Name = 'Content', BackgroundColor3 = color.Dark(uipallet.Main, 0.025), BorderSizePixel = 0, Position = UDim2.fromOffset(20, 139), Size = UDim2.new(1, -40, 1, -243), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ZIndex = 102})
+		addCorner(body)
+		local editor = create('TextBox', body, {Name = 'JsonEditor', BackgroundTransparency = 1, ClearTextOnFocus = false, MultiLine = true, Text = '', PlaceholderText = 'Paste complete config JSON here (Ctrl+V).', Font = Enum.Font.Code, TextColor3 = uipallet.Text, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, TextEditable = true, Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -24, 0, 200), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 103})
+		local rows = create('Frame', body, {Name = 'Rows', BackgroundTransparency = 1, Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(6, 4), ZIndex = 103})
+		local layout = create('UIListLayout', rows, {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 7)})
+		local primary, secondary
+		local busy
+		local function alive(generation)
+			return component.Active and veil.Parent ~= nil and (not generation or generation == component.Generation)
+		end
+		local function message(text, isError)
+			if not alive() then return end
+			status.Text = text
+			status.TextColor3 = isError and Color3.fromRGB(255, 140, 140) or color.Dark(uipallet.Text, 0.15)
+		end
+		local function action(fn)
+			local generation = component.Generation
+			if busy == generation then return end
+			busy = generation
+			task.spawn(function()
+				local ok, result = pcall(fn)
+				if alive(generation) and not ok then message(tostring(result), true) end
+				if busy == generation then busy = nil end
+			end)
+		end
+		local function clearRows()
+			for _, child in rows:GetChildren() do if child ~= layout then child:Destroy() end end
+		end
+		local function paragraph(text)
+			local obj = label(rows, text, UDim2.new(), UDim2.new(1, -12, 0, 0))
+			obj.AutomaticSize = Enum.AutomaticSize.Y
+			obj.TextWrapped, obj.TextYAlignment = true, Enum.TextYAlignment.Top
+			return obj
+		end
+		local function catalog(refresh)
+			action(function()
+				local generation = component.Generation
+				message('Loading public configs...')
+				local list, offline = api:PublicConfigs(refresh)
+				if not alive(generation) or component.Tab ~= 'Public configs' then return end
+				clearRows()
+				if #list == 0 then paragraph('No public configs have been published for this game yet. You can still import shared JSON in the Import JSON tab.') end
+				for index, row in list do
+					local card = create('Frame', rows, {Name = row.id, BackgroundColor3 = color.Light(uipallet.Main, 0.035), BorderSizePixel = 0, Size = UDim2.new(1, -4, 0, 100), LayoutOrder = index, ZIndex = 103})
+					addCorner(card)
+					local title = label(card, row.name..'  ·  '..row.author, UDim2.fromOffset(10, 4), UDim2.new(1, -110, 0, 28))
+					title.TextTruncate = Enum.TextTruncate.AtEnd
+					local desc = label(card, row.description, UDim2.fromOffset(10, 34), UDim2.new(1, -20, 0, 58))
+					desc.TextWrapped, desc.TextSize, desc.TextYAlignment = true, 12, Enum.TextYAlignment.Top
+					button(card, 'Install', UDim2.new(1, -88, 0, 7), UDim2.fromOffset(76, 28), function()
+						action(function()
+							message('Installing '..row.name..'...')
+							local installed = api:InstallPublicConfig(row, nameBox.Text)
+							message('Installed as '..installed..'. Your previous profile is preserved.')
+						end)
+					end)
+				end
+				message(offline and 'Showing the saved public list. Refresh to try the host again.' or 'Configs for this game. Install always creates a new local profile.')
+			end)
+		end
+		local function history()
+			action(function()
+				local generation = component.Generation
+				message('Loading changelog...')
+				local value = httpService:JSONDecode(shared.MascotV4Source.Read('libraries/changelog.json'))
+				if type(value) ~= 'table' or type(value.entries) ~= 'table' then error('Changelog is unavailable.', 0) end
+				if not alive(generation) then return end
+				clearRows()
+				for index, entry in value.entries do
+					if index > 30 then break end
+					if type(entry) == 'table' and type(entry.title) == 'string' and type(entry.items) == 'table' then
+						local heading = paragraph(entry.title..'  ·  '..tostring(entry.date or ''))
+						heading.LayoutOrder, heading.TextSize, heading.TextColor3 = index * 2, 16, Color3.fromRGB(115, 205, 255)
+						local lines = {}
+						for _, item in entry.items do if type(item) == 'string' then table.insert(lines, '• '..item) end end
+						paragraph(table.concat(lines, '\n')).LayoutOrder = index * 2 + 1
+					end
+				end
+				message('Latest client and game changes.')
+			end)
+		end
+		primary = button(panel, 'Copy JSON', UDim2.new(0, 20, 1, -89), UDim2.new(0.5, -25, 0, 32), function()
+			if component.Tab == 'Export JSON' then
+				action(function()
+					local copy = setclipboard or toclipboard
+					if type(copy) ~= 'function' then message('Clipboard copying is unavailable. Select the JSON and copy it manually.', true); return end
+					copy(editor.Text)
+					message('Config JSON copied to clipboard.')
+				end)
+			elseif component.Tab == 'Import JSON' then
+				action(function()
+					local installed = api:ImportConfigJSON(editor.Text, nameBox.Text)
+					message('Imported as '..installed..'. Your previous profile is preserved.')
+				end)
+			elseif component.Tab == 'Public configs' then catalog(true)
+			elseif component.Tab == 'Changelog' then history() end
+		end)
+		secondary = button(panel, 'Paste clipboard', UDim2.new(0.5, 5, 1, -89), UDim2.new(0.5, -25, 0, 32), function()
+			if component.Tab == 'Import JSON' then
+				local paste = getclipboard
+				if type(paste) ~= 'function' then editor:CaptureFocus(); message('Click the JSON box and paste with Ctrl+V.'); return end
+				local ok, value = pcall(paste)
+				if ok and type(value) == 'string' and #value <= 2 * 1024 * 1024 then editor.Text = value else message('Could not read clipboard. Paste into the JSON box with Ctrl+V.', true) end
+			elseif component.Tab == 'Export JSON' then component:Open('Export JSON') end
+		end)
+		for index, mode in modes do
+			tabs[mode] = button(panel, mode, UDim2.new((index - 1) / 4, 15, 0, 54), UDim2.new(0.25, -20, 0, 30), function() component:Open(mode) end)
+			tabs[mode].TextScaled = true
+			create('UITextSizeConstraint', tabs[mode], {MinTextSize = 10, MaxTextSize = 13})
+		end
+		function component:Open(mode)
+			if not self.Active then return end
+			self.Generation += 1
+			self.Tab = table.find(modes, mode) and mode or 'Public configs'
+			veil.Visible = true
+			body.CanvasPosition = Vector2.zero
+			clearRows()
+			local json = self.Tab == 'Import JSON' or self.Tab == 'Export JSON'
+			editor.Visible, rows.Visible = json, not json
+			nameBox.Visible = self.Tab ~= 'Changelog'
+			nameBox.Text = ''
+			nameBox.TextEditable = self.Tab ~= 'Export JSON'
+			secondary.Visible = json
+			primary.Text = self.Tab == 'Import JSON' and 'Import as new profile' or self.Tab == 'Export JSON' and 'Copy JSON' or 'Refresh'
+			secondary.Text = self.Tab == 'Import JSON' and 'Paste clipboard' or 'Refresh export'
+			for tab, obj in tabs do obj.BackgroundColor3 = tab == self.Tab and color.Light(uipallet.Main, 0.18) or color.Light(uipallet.Main, 0.07) end
+			message('')
+			if self.Tab == 'Export JSON' then
+				editor.TextEditable = false
+				nameBox.Text = api.Profile
+				action(function() editor.Text = api:ExportConfigJSON(); message('Copy this JSON to share your current module settings.') end)
+			elseif self.Tab == 'Import JSON' then
+				editor.TextEditable, editor.Text = true, ''
+				message('Paste exported JSON, choose a profile name, then import. Existing profiles are kept.')
+			elseif self.Tab == 'Public configs' then catalog(false)
+			else history() end
+		end
+		function component:Close()
+			self.Generation += 1
+			veil.Visible = false
+		end
+		function component:Destroy()
+			self.Active = false
+			self.Generation += 1
+			veil:Destroy()
+		end
+		component.Object = veil
 		return component
 		
 	end,
@@ -9726,6 +9915,84 @@ for _, name in {'Load', 'Save', 'Uninject'} do
 		end
 		return table.unpack(results, 1, results.n)
 	end
+end
+
+-- Portable profiles, curated public configs and the client update history.
+function vape:GetConfigSharing()
+	if not self.ConfigSharing then
+		local factory = assert(loadstring(source.Read('libraries/configsharing.lua'), 'configsharing'))()
+		self.ConfigSharing = factory({Decode = function(body) return httpService:JSONDecode(body) end, Encode = function(data) return httpService:JSONEncode(data) end})
+	end
+	return self.ConfigSharing
+end
+function vape:ExportConfigJSON()
+	assert(self.Loaded, 'Wait until the client finishes loading.')
+	local data = {Modules = {}, Legit = {}, Categories = {}, v = 1}
+	for _, module in self.Modules do module:Save(data.Modules) end
+	for _, module in self.Legit.Modules do module:Save(data.Legit) end
+	for _, category in self.Categories do if category.Type == 'Overlay' then category:Save(data.Categories) end end
+	return self:GetConfigSharing().Encode(data, self.Profile, self.Place, game.GameId)
+end
+function vape:ImportConfigJSON(text, requestedName)
+	assert(self.Loaded, 'Wait until the client finishes loading.')
+	local sharing = self:GetConfigSharing()
+	local data, exportedName = sharing.Decode(text, self.Place)
+	local base = sharing.ProfileName(requestedName ~= '' and requestedName or exportedName)
+	local name, suffix = base, 1
+	local folder = 'MeowClient/profiles/v4/'
+	while isfile(folder..name..self.Place..'.txt') or self.Categories.Profiles:GetValue(name) do
+		suffix += 1
+		name = base..' ('..suffix..')'
+	end
+	local encoded = httpService:JSONEncode(data)
+	local previous = self.Profile
+	self:Save()
+	writefile(folder..name..self.Place..'.txt', encoded)
+	self.Categories.Profiles:CreateProfile(name)
+	local ok, err = pcall(self.Load, self, true, name)
+	if not ok then
+		pcall(self.Load, self, true, previous)
+		if self.Categories.Profiles:GetValue(name) then pcall(self.Categories.Profiles.ChangeValue, self.Categories.Profiles, name) end
+		pcall(self.Save, self)
+		error('Could not apply the imported profile: '..tostring(err), 0)
+	end
+	self.Categories.Profiles:ChangeValue()
+	self:Save()
+	return name
+end
+function vape:PublicConfigBase()
+	return (source.Base or 'https://codeberg.org/Mascot/Meow/raw/branch/main/release/'):gsub('release/$', '')..'public-configs/'
+end
+function vape:PublicConfigs(refresh)
+	local sharing = self:GetConfigSharing()
+	local key = self:PublicConfigBase()..tostring(self.Place)
+	if not refresh and self.PublicConfigCache and self.PublicConfigCache.Key == key then return self.PublicConfigCache.Rows, self.PublicConfigCache.Offline end
+	local cache = 'MeowClient/profiles/public-configs-cache.json'
+	local ok, body = pcall(game.HttpGet, game, self:PublicConfigBase()..'index.json', true)
+	local valid, rows = false, nil
+	if ok then valid, rows = pcall(sharing.Catalog, body, self.Place) end
+	local offline = not valid
+	if valid then pcall(writefile, cache, body)
+	else
+		local readOk, saved = pcall(readfile, cache)
+		if readOk then valid, rows = pcall(sharing.Catalog, saved, self.Place) end
+	end
+	if not valid then error('Could not load public configs. Check your connection and try Refresh.', 0) end
+	self.PublicConfigCache = {Key = key, Rows = rows, Offline = offline}
+	return rows, offline
+end
+function vape:InstallPublicConfig(row, name)
+	local body = game:HttpGet(self:PublicConfigBase()..row.file, true)
+	-- Decode and verify the game before creating a new local profile.
+	self:GetConfigSharing().Decode(body, self.Place)
+	return self:ImportConfigJSON(body, name ~= '' and name or row.name)
+end
+function vape:OpenConfigCenter(tab)
+	if not self.ConfigCenterUI then
+		self.ConfigCenterUI = components.ConfigCenter({}, clickgui, self)
+		self:Clean(function() self.ConfigCenterUI:Destroy() end)
+	end
+	self.ConfigCenterUI:Open(tab or 'Public configs')
 end
 
 
