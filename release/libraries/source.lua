@@ -127,7 +127,8 @@ local function unpackBundle(bundle)
 	local ok, result = pcall(function()
 		local path = source.Root..relative(bundle.path)
 		local present, body = pcall(readfile, path)
-		if not present or source.Hash(body) ~= bundle.hash then
+		-- Some executors return nil for a missing file without raising an error.
+		if not present or type(body) ~= 'string' or body == '' or source.Hash(body) ~= bundle.hash then
 			body = source.Download(bundle.path, bundle.hash)
 			source.Ensure(path:match('^(.*)/[^/]+$'))
 			writefile(path, body)

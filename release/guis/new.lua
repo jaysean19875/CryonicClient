@@ -1720,7 +1720,6 @@ function vape:LoadGUI()
 		Logo.Size = UDim2.fromOffset(180, 180 * 266 / 1142)
 		Logo.Visible = false
 		Logo.Parent = TextGUI.Children
-		vape.HUDLogo = Logo
 		local LogoShadow = Logo:Clone()
 		LogoShadow.Name = 'Shadow'
 		LogoShadow.ImageColor3 = Color3.new()
@@ -3879,7 +3878,7 @@ components = {
 		
 	end,
 	ChangelogPrompt = function(props, children, api)
-		local component = {Active = true}
+		local component = {Active = true, Closing = false, Duration = 30}
 		local veil = Instance.new('Frame')
 		veil.Name = 'ChangelogPrompt'
 		veil.Active = false
@@ -3891,75 +3890,104 @@ components = {
 		local panel = Instance.new('Frame')
 		panel.Name = 'Prompt'
 		panel.Active = true
-		panel.AnchorPoint = Vector2.zero
-		panel.Position = UDim2.new(1, -186, 0, 64)
-		panel.Size = UDim2.fromOffset(180, 58)
+		panel.AnchorPoint = Vector2.new(1, 0)
+		panel.Position = UDim2.new(1, 300, 0, 64)
+		panel.Size = UDim2.new(1, 0, 0, 94)
 		panel.BackgroundColor3 = uipallet.Main
+		panel.BackgroundTransparency = 0.18
 		panel.BorderSizePixel = 0
 		panel.ZIndex = 121
 		panel.Parent = veil
+		local limit = Instance.new('UISizeConstraint')
+		limit.MaxSize = Vector2.new(280, 94)
+		limit.Parent = panel
 		addCorner(panel, UDim.new(0, 4))
 		local title = Instance.new('TextLabel')
 		title.BackgroundTransparency = 1
 		title.FontFace = uipallet.Font
-		title.Text = 'View changelog?'
+		title.Text = 'New Update Detected, View Changelog?'
 		title.TextColor3 = uipallet.Text
-		title.TextSize = 12
+		title.TextSize = 16
 		title.TextScaled = true
-		title.Size = UDim2.new(1, -12, 0, 18)
-		title.Position = UDim2.fromOffset(6, 4)
+		title.TextWrapped = true
+		title.Size = UDim2.new(1, -16, 0, 39)
+		title.Position = UDim2.fromOffset(8, 7)
 		title.ZIndex = 122
 		title.Parent = panel
 		local titleLimit = Instance.new('UITextSizeConstraint')
 		titleLimit.MinTextSize = 8
-		titleLimit.MaxTextSize = 12
+		titleLimit.MaxTextSize = 16
 		titleLimit.Parent = title
-		local follow
-		function component:Place()
-			if not self.Active then return end
-			local factor = math.max(scale.Scale, 0.01)
-			local viewport = veil.AbsoluteSize / factor
-			local width, x, y = 180, viewport.X - 186, 64
-			local logo = api.HUDLogo
-			if logo and logo.Parent and logo.Visible and logo.AbsoluteSize.X > 0 then
-				width = logo.AbsoluteSize.X / factor
-				x = (logo.AbsolutePosition.X - veil.AbsolutePosition.X) / factor
-				local top = (logo.AbsolutePosition.Y - veil.AbsolutePosition.Y) / factor
-				y = top - 62
-				if y < 6 then y = top + logo.AbsoluteSize.Y / factor + 4 end
-			end
-			width = math.min(width, math.max(1, viewport.X - 12))
-			panel.Size = UDim2.fromOffset(width, 58)
-			panel.Position = UDim2.fromOffset(math.clamp(x, 6, math.max(6, viewport.X - width - 6)), math.clamp(y, 6, math.max(6, viewport.Y - 64)))
-		end
-		component:Place()
-		follow = runService.RenderStepped:Connect(function() component:Place() end)
+		local track = Instance.new('Frame')
+		track.Name = 'CountdownTrack'
+		track.BackgroundColor3 = Color3.new(1, 1, 1)
+		track.BackgroundTransparency = 0.85
+		track.BorderSizePixel = 0
+		track.Position = UDim2.new(0, 0, 1, -2)
+		track.Size = UDim2.new(1, 0, 0, 2)
+		track.ZIndex = 122
+		track.Parent = panel
+		local progress = Instance.new('Frame')
+		progress.Name = 'Countdown'
+		progress.BackgroundColor3 = Color3.fromRGB(115, 205, 255)
+		progress.BackgroundTransparency = 0.1
+		progress.BorderSizePixel = 0
+		progress.Size = UDim2.fromScale(1, 1)
+		progress.ZIndex = 123
+		progress.Parent = track
+		local entrance, countdown, exit, exitConnection
 		local function answer(show)
-			if not component.Active then return end
-			component:Destroy()
-			props.Function(show)
+			component:Dismiss(show)
 		end
 		for index, name in {'Yes', 'No'} do
 			local button = Instance.new('TextButton')
 			button.Name, button.Text = name, name
 			button.AutoButtonColor = false
 			button.BackgroundColor3 = index == 1 and Color3.fromRGB(70, 145, 190) or color.Light(uipallet.Main, 0.09)
+			button.BackgroundTransparency = 0.12
 			button.BorderSizePixel = 0
 			button.FontFace = uipallet.Font
 			button.TextColor3 = uipallet.Text
-			button.TextSize = 11
-			button.Position = UDim2.new((index - 1) * 0.5, index == 1 and 6 or 3, 1, -26)
-			button.Size = UDim2.new(0.5, -9, 0, 21)
+			button.TextSize = 14
+			button.Position = UDim2.new((index - 1) * 0.5, index == 1 and 8 or 4, 1, -40)
+			button.Size = UDim2.new(0.5, -12, 0, 32)
 			button.ZIndex = 122
 			button.Parent = panel
 			addCorner(button, UDim.new(0, 4))
 			button.MouseButton1Click:Connect(function() answer(index == 1) end)
 		end
 		function component:Destroy()
+			if not self.Active then return end
 			self.Active = false
-			if follow then follow:Disconnect(); follow = nil end
+			if exitConnection then exitConnection:Disconnect(); exitConnection = nil end
+			if self.Timeout and task.cancel then pcall(task.cancel, self.Timeout) end
+			self.Timeout = nil
+			for _, motion in {entrance, countdown, exit} do if motion then motion:Cancel() end end
 			veil:Destroy()
 		end
+		function component:Dismiss(show)
+			if not self.Active or self.Closing then return end
+			self.Closing = true
+			if self.Timeout and task.cancel then pcall(task.cancel, self.Timeout) end
+			self.Timeout = nil
+			if entrance then entrance:Cancel() end
+			if countdown then countdown:Cancel() end
+			exit = tweenService:Create(panel, TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.In), {Position = UDim2.new(1, 300, 0, 64)})
+			exitConnection = exit.Completed:Once(function(state)
+				if state ~= Enum.PlaybackState.Completed or not self.Active then return end
+				self:Destroy()
+				props.Function(show)
+			end)
+			exit:Play()
+		end
+		entrance = tweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out), {Position = UDim2.new(1, 0, 0, 64)})
+		countdown = tweenService:Create(progress, TweenInfo.new(component.Duration, Enum.EasingStyle.Linear), {Size = UDim2.fromScale(0, 1)})
+		entrance:Play()
+		countdown:Play()
+		component.Timeout = task.delay(component.Duration, function()
+			component.Timeout = nil
+			component:Dismiss(false)
+		end)
 		component.Object = veil
 		return component
 		

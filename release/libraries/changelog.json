@@ -5,13 +5,15 @@
       "title": "Client · Configs & sharing",
       "date": "2026-12-04",
       "items": [
-        "Added a compact Yes/No changelog prompt aligned above the HUD logo, shown only once per update across reloads and teleports. Changelog is separate from profile settings.",
+        "Added a translucent top-right update prompt that slides in from the right and out on dismissal. It appears once per update across reloads and teleports.",
+        "Added a 30-second countdown line under the update prompt and automatic dismissal when time runs out.",
         "Added a public config browser managed through the public repository.",
         "Added JSON export to clipboard and paste/import into a new local profile.",
         "Imports keep existing profiles and reject exports for a different game or mode.",
         "Public presets now display as Meow Client.",
         "Fixed Blur background to blur the game behind the open GUI and clear correctly when closed.",
-        "Updated the Discord button to https://discord.gg/yvc9zdqEQ."
+        "Updated the Discord button to https://discord.gg/yvc9zdqEQ.",
+        "Fixed the loader crashing on fresh installs or missing cached bundles, in both the lobby and matches."
       ]
     },
     {
