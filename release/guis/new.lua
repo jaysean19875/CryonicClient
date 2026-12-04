@@ -319,6 +319,51 @@ do
 	fontsize.Font = uipallet.Font
 end
 
+-- Remember palette shades so existing panels and newly opened menus share the theme.
+do
+ local function key(col)
+  return string.format('%.6f,%.6f,%.6f', col.R, col.G, col.B)
+ end
+ local shades = {[key(uipallet.Main)] = 0}
+ for _, name in {'Dark', 'Light'} do
+  local original = color[name]
+  local direction = name == 'Dark' and -1 or 1
+  color[name] = function(col, amount)
+   local result = original(col, amount)
+   local offset = shades[key(col)]
+   if offset ~= nil then shades[key(result)] = offset + direction * amount end
+   return result
+  end
+ end
+ function vape:SetBackgroundTheme(h, s, v)
+  local nextMain = Color3.fromHSV(h, s, v)
+  if key(nextMain) == key(uipallet.Main) then return end
+  local replacements, nextShades = {}, {}
+  local direction = v > 0.5 and -1 or 1
+  for old, offset in shades do
+   local replacement = Color3.fromHSV(h, s, math.clamp(v + offset * direction, 0, 1))
+   replacements[old] = replacement
+   nextShades[key(replacement)] = offset
+  end
+  uipallet.Main = nextMain
+  nextShades[key(nextMain)] = 0
+  for _, object in gui:GetDescendants() do
+   if object:IsA('GuiObject') then
+    local replacement = replacements[key(object.BackgroundColor3)]
+    if replacement then object.BackgroundColor3 = replacement end
+    if object:IsA('ImageLabel') or object:IsA('ImageButton') then
+     local image = replacements[key(object.ImageColor3)]
+     if image then object.ImageColor3 = image end
+    end
+   elseif object:IsA('UIStroke') then
+    local replacement = replacements[key(object.Color)]
+    if replacement then object.Color = replacement end
+   end
+  end
+  shades = nextShades
+ end
+end
+
 
 vape.Libraries = {
 	color = color,
@@ -1495,6 +1540,20 @@ function vape:LoadGUI()
 		Function = function(h, s, v)
 			vape:UpdateGUI()
 		end
+	})
+	
+	local backgroundHue, backgroundSat, backgroundValue = uipallet.Main:ToHSV()
+	vape.BackgroundTheme = vape.Categories.Main.Settings:CreateColorSlider({
+	 Name = 'Background Theme',
+	 HueSatFloor = 0.65,
+	 HueValueFloor = 0.22,
+	 DefaultHue = backgroundHue,
+	 DefaultSat = backgroundSat,
+	 DefaultValue = backgroundValue,
+	 Tooltip = 'Choose a tinted GUI background. Expand to adjust saturation and brightness.',
+	 Function = function(h, s, v)
+	  vape:SetBackgroundTheme(h, s, v)
+	 end
 	})
 	
 	vape.GUIBind = vape.Categories.Main.Settings:CreateBind({
@@ -4267,6 +4326,12 @@ components = {
 		end
 		
 		function component:SetValue(h, s, v, o)
+		 -- Hue-only gestures can lift a neutral background into a visible tint.
+		 -- Explicit saturation/value edits and saved settings keep their exact values.
+		 if h ~= nil and s == nil and v == nil then
+		  if props.HueSatFloor then s = math.max(self.Sat, props.HueSatFloor) end
+		  if props.HueValueFloor then v = math.max(self.Value, props.HueValueFloor) end
+		 end
 			self.Hue = h or self.Hue
 			self.Sat = s or self.Sat
 			self.Value = v or self.Value

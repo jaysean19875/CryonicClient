@@ -5,6 +5,8 @@
       "title": "Client · Configs & sharing",
       "date": "2026-12-04",
       "items": [
+        "Background Theme hue selection now applies a visible tint instead of keeping the original almost-grey saturation. Saturation and brightness remain adjustable.",
+        "Added Background Theme below GUI Theme to customize and save the UI background colour.",
         "Added a translucent top-right update prompt that slides in from the right and out on dismissal. It appears once per update across reloads and teleports.",
         "Added a 30-second countdown line under the update prompt and automatic dismissal when time runs out.",
         "Added a public config browser managed through the public repository.",
@@ -21,6 +23,7 @@
       "title": "BedWars",
       "date": "2026-12-04",
       "items": [
+        "Nightmare emote VFX now render for other updated Meow users in the same server, in lobby and matches.",
         "Fixed NameHider failing to enable when the executor hidden UI root is unavailable, in both lobby and matches.",
         "Added AntiVoid Lower by (0–100 studs) for more room to activate InfiniteFly.",
         "Breaker prioritizes exposed beds and switches to the bed when an opening appears."
