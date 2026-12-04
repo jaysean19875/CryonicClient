@@ -3867,19 +3867,19 @@ components = {
 	end,
 	ChangelogPrompt = function(props, children, api)
 		local component = {Active = true}
-		local veil = Instance.new('TextButton')
+		local veil = Instance.new('Frame')
 		veil.Name = 'ChangelogPrompt'
-		veil.Text = ''
-		veil.AutoButtonColor = false
+		veil.Active = false
 		veil.BackgroundColor3 = Color3.new()
-		veil.BackgroundTransparency = 0.45
+		veil.BackgroundTransparency = 1
 		veil.Size = UDim2.fromScale(1, 1)
 		veil.ZIndex = 120
 		veil.Parent = children
 		local panel = Instance.new('Frame')
 		panel.Name = 'Prompt'
-		panel.AnchorPoint = Vector2.new(0.5, 0.5)
-		panel.Position = UDim2.fromScale(0.5, 0.5)
+		panel.Active = true
+		panel.AnchorPoint = Vector2.new(1, 0)
+		panel.Position = UDim2.new(1, -18, 0, 64)
 		panel.Size = UDim2.new(0.9, 0, 0, 174)
 		panel.BackgroundColor3 = uipallet.Main
 		panel.BorderSizePixel = 0

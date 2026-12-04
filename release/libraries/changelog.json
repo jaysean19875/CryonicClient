@@ -5,10 +5,11 @@
       "title": "Client · Configs & sharing",
       "date": "2026-12-04",
       "items": [
-        "Added a Yes/No changelog prompt after startup, shown only once per update across reloads and teleports. Changelog is separate from profile settings.",
+        "Added a top-right Yes/No changelog prompt after startup, shown only once per update across reloads and teleports. Changelog is separate from profile settings.",
         "Added a public config browser managed through the public repository.",
         "Added JSON export to clipboard and paste/import into a new local profile.",
-        "Imports keep existing profiles and reject exports for a different game or mode."
+        "Imports keep existing profiles and reject exports for a different game or mode.",
+        "Public presets now display as Meow Client."
       ]
     },
     {

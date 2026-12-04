@@ -2,18 +2,18 @@
   "version": 1,
   "configs": [
     {
-      "id": "Meow Client",
+      "id": "meow-client-lobby",
       "name": "Meow Client",
       "author": "Mascot",
-      "description": "Meow Client for the BedWars lobby.",
+      "description": "Meow Client preset for the BedWars lobby.",
       "placeId": "6872265039",
       "file": "bedwars-lobby/mascotv4.json"
     },
     {
-      "id": "Meow Client",
+      "id": "meow-client-bedwars",
       "name": "Meow Client",
       "author": "Mascot",
-      "description": "Meow Client for in game match",
+      "description": "Meow Client preset for BedWars.",
       "placeId": "6872274481",
       "file": "bedwars/mascotv4.json"
     }
