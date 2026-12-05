@@ -8594,7 +8594,7 @@ components = {
 				if not silent then
 					local ok, err = pcall(self.Function, value)
 					if not ok and shared.VapeDeveloper then
-						mainapi:CreateNotification('AetherV2', 'gui error: '..tostring(err), 15, 'warning')
+						mainapi:CreateNotification('MeowClient', 'gui error: '..tostring(err), 15, 'warning')
 					end
 				end
 			end

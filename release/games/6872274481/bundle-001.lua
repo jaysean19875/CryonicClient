@@ -27,7 +27,7 @@ local run = function(func, timeout)
 		task.wait(0.2)
 	until tick() - started >= timeout
 
-	warn('[AetherV2] Skipped a BedWars module during startup: '..tostring(lastError))
+	warn('[MeowClient] Skipped a BedWars module during startup: '..tostring(lastError))
 end
 local cloneref = cloneref or function(obj)
 	return obj
@@ -989,7 +989,7 @@ local function scanDescendants(root, func, module)
 	for _, object in ipairs(descendants) do
 		local called, err = pcall(func, object)
 		if not called and shared.VapeDeveloper then
-			warn('[AetherV2] scanDescendants callback failed on '..tostring(object)..': '..tostring(err))
+			warn('[MeowClient] scanDescendants callback failed on '..tostring(object)..': '..tostring(err))
 		end
 	end
 end
@@ -1626,7 +1626,7 @@ run(function()
 		repeat task.wait() until upvalueAvailable(Knit.Start, 1) or tick() > upvalueDeadline
 		if not upvalueAvailable(Knit.Start, 1) then
 			
-			warn('[AetherV2] debug.getupvalue is unavailable here - modules that need it are disabled')
+			warn('[MeowClient] debug.getupvalue is unavailable here - modules that need it are disabled')
 			canDebug = false
 		end
 	end
@@ -1700,7 +1700,7 @@ run(function()
 		local ok, result = pcall(Flamework.resolveDependency, id)
 		if ok and result ~= nil then return result end
 		local name = id:match('@(%w+)$') or id
-		warn('[AetherV2] '..name..' is not built yet, looking for it again when it is used: '..tostring(result))
+		warn('[MeowClient] '..name..' is not built yet, looking for it again when it is used: '..tostring(result))
 		local info = {Id = id, Tries = 0, Next = 0}
 		local function real()
 			if info.Real then return info.Real end
@@ -2447,7 +2447,7 @@ run(function()
 			end
 		end
 		if remote == '' then
-			notif('AetherV2', 'Failed to grab remote ('..i..')', 10, 'alert')
+			notif('MeowClient', 'Failed to grab remote ('..i..')', 10, 'alert')
 		end
 		remotes[i] = remote
 	end
@@ -4964,7 +4964,7 @@ local runtimeLoaded, runtimeResult = xpcall(function()
     return registerAetherRuntimeBase(AetherRuntimeContext)
 end, debug and debug.traceback or tostring)
 if not runtimeLoaded or type(runtimeResult) ~= 'table' then
-    error('[AetherV2] AutoWin/Jade runtime failed: '..tostring(runtimeResult))
+    error('[MeowClient] AutoWin/Jade runtime failed: '..tostring(runtimeResult))
 end
 AetherMatchRuntime = runtimeResult
 
@@ -4982,7 +4982,7 @@ local function aetherPortSafe(label, fn, ...)
     return true, result
 end
 local function aetherPortNotify(text, duration, kind)
-    aetherPortSafe('notify', notif, 'AetherV2', text, duration or 3, kind)
+    aetherPortSafe('notify', notif, 'MeowClient', text, duration or 3, kind)
 end
 local function aetherPortRoot()
     local char = entitylib.character
@@ -58175,6 +58175,7 @@ end)
 --@aether-file World/Breaker.lua
 run(function()
     local Breaker
+    local BreakerAimAssist
     local Range
     local Angle
     local AutoTool
@@ -58225,6 +58226,7 @@ run(function()
 
     local function customHealthbar(self, blockRef, health, maxHealth, changeHealth, block)
         
+        self.healthbarLastUpdate = os.clock()
         self.healthbarMaid = self.healthbarMaid or makeMaid()
         self.healthbarProgressRef = self.healthbarProgressRef or bedwars.Roact.createRef()
         if not self.healthbarPart or not self.healthbarBlockRef or self.healthbarBlockRef.blockPosition ~= blockRef.blockPosition then
@@ -58313,9 +58315,8 @@ run(function()
             end)
 
             bedwars.RuntimeLib.Promise.delay(5):andThen(function()
-                if cleanCheck then
-                    self.healthbarMaid:DoCleaning()
-                end
+                while cleanCheck and os.clock() - self.healthbarLastUpdate < 5 do task.wait(0.25) end
+                if cleanCheck then self.healthbarMaid:DoCleaning() end
             end)
         end
 
@@ -58323,6 +58324,54 @@ run(function()
         tweenService:Create(self.healthbarProgressRef:getValue(), TweenInfo.new(0.3), {
             Size = UDim2.fromScale(newpercent, 1), BackgroundColor3 = Color3.fromHSV(math.clamp(newpercent / 2.5, 0, 1), 0.89, 0.75)
         }):Play()
+    end
+
+    local crownWatch
+    local function stopCrownWatch(hide)
+        local watch = crownWatch
+        crownWatch = nil
+        if not watch then return end
+        for _, connection in watch.Connections do connection:Disconnect() end
+        if hide then
+            if watch.Custom and watch.Self.healthbarMaid then watch.Self.healthbarMaid:DoCleaning()
+            elseif watch.Self.blockHealthbar then watch.Self.blockHealthbar:destroy() end
+        end
+    end
+    local function liveHealthbar(self, ref, health, maximum, damage, block)
+        local anchor = block.Name == 'winter_crown_ice' and workspace:FindFirstChild('WinterCrownAnchor', true)
+        local max = anchor and tonumber(anchor:GetAttribute('WinterCrownCageMaxHealth'))
+        if not anchor or not max or max <= 0 then
+            stopCrownWatch(false)
+            return (CustomHealth.Enabled and customHealthbar or bedwars.BlockBreaker.updateHealthbar)(self, ref, health, maximum, damage, block)
+        end
+        if crownWatch and (crownWatch.Block ~= block or crownWatch.Custom ~= CustomHealth.Enabled) then stopCrownWatch(true) end
+        if not crownWatch then
+            local watch = {Self = self, Block = block, Custom = CustomHealth.Enabled, Connections = {}, LastHit = os.clock()}
+            crownWatch = watch
+            local function render()
+                if crownWatch ~= watch then return end
+                if not Breaker.Enabled or not Effect.Enabled or not block.Parent or not anchor.Parent then stopCrownWatch(true); return end
+                local hp = tonumber(anchor:GetAttribute('WinterCrownCageHealth'))
+                local cap = tonumber(anchor:GetAttribute('WinterCrownCageMaxHealth'))
+                if not hp or not cap or cap <= 0 or hp <= 0 then stopCrownWatch(true); return end
+                local draw = watch.Custom and customHealthbar or bedwars.BlockBreaker.updateHealthbar
+                draw(self, ref, hp, cap, 0, block)
+            end
+            watch.Render = render
+            for _, name in {'WinterCrownCageHealth', 'WinterCrownCageMaxHealth'} do
+                table.insert(watch.Connections, anchor:GetAttributeChangedSignal(name):Connect(render))
+            end
+            table.insert(watch.Connections, block.AncestryChanged:Connect(render))
+            Breaker:Clean(function() if crownWatch == watch then stopCrownWatch(true) end end)
+            Breaker:Clean(task.spawn(function()
+                while crownWatch == watch do
+                    task.wait(0.25)
+                    if crownWatch == watch and (not Effect.Enabled or os.clock() - watch.LastHit > 5) then stopCrownWatch(true) end
+                end
+            end))
+        end
+        crownWatch.LastHit = os.clock()
+        crownWatch.Render()
     end
 
     
@@ -58368,6 +58417,46 @@ run(function()
         local tool = store.hand and store.hand.tool
         local meta = tool and bedwars.ItemMeta[tool.Name]
         return meta and meta.breakBlock and tool or nil
+    end
+
+    local function isCrownIce(block)
+        local meta = bedwars.ItemMeta[block.Name]
+        local identity = (block.Name..' '..tostring(block:GetAttribute('BlockType') or '')..' '..tostring(meta and meta.displayName or '')):lower():gsub('[^%w]', '')
+        if (identity:find('winter', 1, true) or identity:find('wither', 1, true))
+            and (identity:find('crown', 1, true) or identity:find('king', 1, true)) then return true end
+        if not (identity:find('ice', 1, true) or identity:find('frozen', 1, true)) then return false end
+        if identity:find('crown', 1, true) then return true end
+        for _, child in block:GetDescendants() do
+            if child.Name:lower():find('crown', 1, true) then return true end
+        end
+        local parent = block.Parent
+        for _ = 1, 2 do
+            if not parent or parent == workspace then break end
+            local name = parent.Name:lower()
+            if name:find('crown', 1, true) or name:find('winterking', 1, true) or name:find('witherking', 1, true) then return true end
+            parent = parent.Parent
+        end
+        return false
+    end
+
+    local function equipCrownPickaxe()
+        local held = store.hand and store.hand.tool
+        if held and held.Name:lower():find('pickaxe', 1, true) then return true end
+        if not AutoTool.Enabled and (LimitItem.Enabled or isLegit()) then return false end
+        local best, damage = nil, -1
+        local inventory = store.inventory and store.inventory.inventory
+        for _, item in inventory and inventory.items or {} do
+            local meta = bedwars.ItemMeta[item.itemType]
+            if item.tool and item.tool.Parent and item.itemType:lower():find('pickaxe', 1, true) then
+                local score = meta and meta.breakBlock and (meta.breakBlock.stone or meta.breakBlock.ice) or 0
+                if score > damage then best, damage = item.tool, score end
+            end
+        end
+        if not best then return false end
+        -- Equip for the mining request without changing the selected hotbar slot.
+        switchItem(best, 0.05)
+        local hand = lplr.Character and lplr.Character:FindFirstChild('HandInvItem')
+        return hand ~= nil and hand.Value == best
     end
 
     local function heldOnly()
@@ -58457,17 +58546,28 @@ run(function()
     local function strike(v, direct)
         local legit = isLegit()
         local only = heldOnly()
-        return bedwars.breakBlock(
+        if isCrownIce(v) then
+            if not equipCrownPickaxe() then return end
+            only = true
+        end
+        local target, path, endpos, request = bedwars.breakBlock(
             v,
             Effect.Enabled,
             Animation.Enabled,
-            CustomHealth.Enabled and customHealthbar or nil,
+            liveHealthbar,
             AutoTool.Enabled,
             only and heldHits or breakmethods.Health,
             legit and Angle.Value or 360,
             legit and isVisible or nil,
             {Legit = legit, HeldOnly = only, Direct = direct, Range = breakRange()}
         )
+        if target and BreakerAimAssist.Enabled then
+            local camera = workspace.CurrentCamera or gameCamera
+            if (target - camera.CFrame.Position).Magnitude > 0.001 then
+                camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position, target), 0.35)
+            end
+        end
+        return target, path, endpos, request
     end
 
     local function swing(v, direct)
@@ -58598,6 +58698,13 @@ run(function()
                 local beds = collection('bed', Breaker)
                 local luckyblock = collection('LuckyBlock', Breaker)
                 local ironores = collection('iron_ore_mesh_block', Breaker)
+                local crownIce = collection('block', Breaker, function(tab, obj)
+                    task.delay(0.1, function()
+                        if Breaker.Enabled and obj.Parent and obj:IsA('BasePart') and isCrownIce(obj) and not table.find(tab, obj) then
+                            table.insert(tab, obj)
+                        end
+                    end)
+                end)
                 local teslas = collection('tesla-trap', Breaker, function(tab, obj)
 				task.delay(0.1, function()
 					local player = playersService:GetPlayerByUserId(obj:GetAttribute('PlacedByUserId'))
@@ -58627,13 +58734,13 @@ run(function()
                     if entitylib.isAlive then
                         local localPosition = entitylib.character.RootPart.Position
 
-                        local lists = {Targets:Has('Bed') and beds, Targets:Has('Tesla') and teslas, Targets:Has('Hive') and hives, customlist, Targets:Has('Lucky Block') and luckyblock, Targets:Has('Iron Ore') and ironores}
+                        local lists = {Targets:Has('Bed') and beds, Targets:Has('Tesla') and teslas, Targets:Has('Hive') and hives, customlist, Targets:Has('Lucky Block') and luckyblock, Targets:Has('Iron Ore') and ironores, Targets:Has('Crown Ice') and crownIce}
                         local handled = false
                         if isLegit() then
                             refreshFilter()
                             handled = legitStep(lists, localPosition)
                         else
-                            for index = 1, 6 do
+                            for index = 1, 7 do
                                 if blatantStep(lists[index], localPosition) then
                                     handled = true
                                     break
@@ -58660,6 +58767,11 @@ run(function()
         ExtraText = function()
             return BreakerType.Value
         end
+    })
+    BreakerAimAssist = Breaker:CreateToggle({
+        Name = 'Breaker Aim Assist',
+        Default = false,
+        Tooltip = 'Turns your camera towards the block being mined. Off keeps your camera under your control.'
     })
     BreakerType = Breaker:CreateDropdown({
         Name = 'Breaker Type',
@@ -58749,10 +58861,23 @@ run(function()
     })
     Targets = Breaker:CreateMultiDropdown({
         Name = 'Break',
-        List = {'Bed', 'Tesla', 'Hive', 'Lucky Block', 'Iron Ore'},
-        Default = {'Bed', 'Tesla', 'Hive', 'Lucky Block', 'Iron Ore'},
+        List = {'Bed', 'Tesla', 'Hive', 'Lucky Block', 'Iron Ore', 'Crown Ice'},
+        Default = {'Bed', 'Tesla', 'Hive', 'Lucky Block', 'Iron Ore', 'Crown Ice'},
         Tooltip = 'What it breaks'
     })
+    local loadTargets, saveTargets = Targets.Load, Targets.Save
+    function Targets:Load(data)
+        if type(data) == 'table' and not data.CrownIceVersion and type(data.Selected) == 'table' then
+            data = table.clone(data)
+            data.Selected = table.clone(data.Selected)
+            if not table.find(data.Selected, 'Crown Ice') then table.insert(data.Selected, 'Crown Ice') end
+        end
+        return loadTargets(self, data)
+    end
+    function Targets:Save(data)
+        saveTargets(self, data)
+        data.Break.CrownIceVersion = 1
+    end
     Effect = Breaker:CreateGroup({
         Name = 'Show Healthbar & Effects',
         Function = function(callback)
@@ -58778,7 +58903,6 @@ run(function()
     })
 
 end)
-
 
 --@aether-file World/FastPlace.lua
 run(function()

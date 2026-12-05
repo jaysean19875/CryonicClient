@@ -2,6 +2,28 @@
   "version": 1,
   "entries": [
     {
+      "title": "Client · Startup downloads",
+      "date": "2026-12-05",
+      "items": [
+        "Bundled the source helper, loading UI, logo and release manifest into the loader to reduce startup HTTP requests.",
+        "Grouped additional shared libraries, BedWars helpers, capes, extra assets and optional GUIs into download archives.",
+        "Added a short bootstrap cache for repeated launches, reused valid cached bundles for single-file repairs, and added shared pacing with increasing delays after HTTP 429 responses.",
+        "A matching installed loader cache can launch when the host is unavailable. Optional textures and other games still download only when needed."
+      ]
+    },
+    {
+      "title": "BedWars · Breaker & FastConsume",
+      "date": "2026-12-05",
+      "items": [
+        "Added Crown Ice support to Breaker.",
+        "Crown Ice mining uses the best owned pickaxe without changing the selected hotbar slot. Keep Limit to items off to mine without manually holding the pickaxe.",
+        "Fixed Crown Ice health bars to follow replicated cage health and maximum health.",
+        "Added a separate Breaker Aim Assist toggle to control camera movement while mining.",
+        "FastConsume supports one-click activation or a configurable Hold time.",
+        "Switching items during FastConsume restarts the full consume duration so the server can accept the request."
+      ]
+    },
+    {
       "title": "Client · Configs & sharing",
       "date": "2026-12-04",
       "items": [

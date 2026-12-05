@@ -18,12 +18,27 @@ function source.Ensure(path)
 	end
 end
 
+local requests = shared.MeowClientHttpState or {Next = 0, Failures = 0}
+shared.MeowClientHttpState = requests
 function source.Fetch(path)
 	assert(source.Base, 'Missing MeowClient file: '..path..'. Install the complete client or set shared.MascotV4SourceUrl to your hosted build URL.')
 	local encoded = relative(path):gsub('[^%w%-%._~/]', function(char) return string.format('%%%02X', char:byte()) end)
 	local loading = shared.MeowClientLoading
 	if loading and loading.Active and loading.Status then loading:Status('Downloading', path) end
-	local body = game:HttpGet(source.Base..encoded, true)
+    -- Share pacing across loader instances so retries and optional groups do not burst.
+    local now = os.clock()
+    if requests.Next > now then task.wait(requests.Next - now) end
+    requests.Next = os.clock() + 0.35
+    local ok, body = pcall(game.HttpGet, game, source.Base..encoded, true)
+    if not ok then
+        local message = tostring(body):lower()
+        if message:find('429', 1, true) or message:find('too many requests', 1, true) then
+            requests.Failures = math.min(requests.Failures + 1, 3)
+            requests.Next = os.clock() + 15 * 2 ^ (requests.Failures - 1)
+        end
+        error(body, 0)
+    end
+    requests.Failures = 0
 	assert(type(body) == 'string' and body ~= '' and not body:lower():match('^%s*<!doctype') and not body:match('^%s*404'), 'Could not fetch MeowClient file: '..path)
 	return body
 end
@@ -100,7 +115,9 @@ function source.PlanDownloads(files)
 		end
 	end
 	for path, need in needs do
-		bundleUse[path] = need.Count >= 3 or need.Bytes >= (need.Bundle.size or 0) / 4
+        local ok, cached = pcall(readfile, source.Root..relative(path))
+        local reusable = ok and type(cached) == 'string' and source.Hash(cached) == need.Bundle.hash
+        bundleUse[path] = reusable or need.Count >= 2 or #need.Bundle.files == 1
 	end
 end
 function source.Download(rel, hash)
@@ -174,6 +191,7 @@ function source.Read(path)
 	else present = false end
 	if not present then
 		local bundle = bundles[rel]
+        if bundle and bundleUse[bundle.path] == nil then source.PlanDownloads({rel}) end
 		if bundle and bundleUse[bundle.path] ~= false then
 			body = unpackBundle(bundle)[rel]
 			assert(type(body) == 'string' and source.Hash(body) == entry[3], 'MeowClient bundled file failed verification: '..rel)
