@@ -6823,7 +6823,8 @@ run(function()
     rayCheck.RespectCanCollide = true
     local up, down, old = 0, 0
     local deflateHook
-    local bar, fill
+    local bar, fill, timerLabel
+    local FLY_TIME = 2
 
     local function selectedFlySpeed()
         local kit = tostring(activeBedwarsKit() or ''):lower()
@@ -6836,7 +6837,7 @@ run(function()
     local function removeBar()
         if bar then
             bar:Destroy()
-            bar, fill = nil, nil
+            bar, fill, timerLabel = nil, nil, nil
         end
     end
 
@@ -6856,16 +6857,32 @@ run(function()
         corner.Parent = bar
         fill = Instance.new('Frame')
         fill.BorderSizePixel = 0
-        fill.Size = UDim2.fromScale(0, 1)
+        fill.Size = UDim2.fromScale(1, 1)
         fill.Parent = bar
         corner:Clone().Parent = fill
+        timerLabel = Instance.new('TextLabel')
+        timerLabel.Name = 'FlyTimer'
+        timerLabel.BackgroundTransparency = 1
+        timerLabel.AnchorPoint = Vector2.new(0.5, 1)
+        timerLabel.Position = UDim2.new(0.5, 0, 0, -5)
+        timerLabel.Size = UDim2.fromOffset(240, 20)
+        timerLabel.Font = Enum.Font.GothamMedium
+        timerLabel.TextSize = 14
+        timerLabel.TextColor3 = Color3.new(1, 1, 1)
+        timerLabel.TextStrokeTransparency = 0.5
+        timerLabel.Text = string.format('%.1fs', FLY_TIME)
+        timerLabel.Parent = bar
     end
 
     local function updateBar(airTime, airborne, counting)
         if not bar or not fill then return end
-        bar.Visible = Fly.Enabled and counting and entitylib.isAlive and (airborne or not AirOnly.Enabled) or false
+        bar.Visible = Fly.Enabled and entitylib.isAlive and (airborne or not AirOnly.Enabled) or false
         fill.BackgroundColor3 = Color3.fromHSV(vape.GUIColor.Hue, vape.GUIColor.Sat, vape.GUIColor.Value)
-        fill.Size = UDim2.fromScale(math.clamp(airTime / 2, 0, 1), 1)
+        fill.Size = UDim2.fromScale(math.clamp(1 - airTime / FLY_TIME, 0, 1), 1)
+        if timerLabel then
+            local remaining = math.clamp(FLY_TIME - airTime, 0, FLY_TIME)
+            timerLabel.Text = string.format('%.1fs', remaining)
+        end
     end
 
     Fly = vape.Categories.Blatant:CreateModule({
@@ -7056,7 +7073,7 @@ run(function()
                 removeBar()
             end
         end,
-        Tooltip = 'Shows a bar that fills up until you are pulled down'
+        Tooltip = 'Shows the remaining Fly time above a draining bar'
     })
     AirOnly = ShowUI:CreateToggle({
         Name = 'Air Only',
@@ -7071,7 +7088,6 @@ run(function()
         end,
     })
 end)
-
 
 --@aether-file Blatant/HitBoxes.lua
 run(function()
@@ -8876,22 +8892,45 @@ run(function()
 	end
 
 	local function playShot(item, source, meta, ammo, projectile, shootPosition, velocity)
-		local controller = bedwars.ProjectileController
-		if not controller or type(controller.launchProjectileWithValues) ~= 'function' then return false end
-		local ok, result = pcall(controller.launchProjectileWithValues, controller, {
-			initialVelocity = velocity,
-			positionFrom = shootPosition,
-			gravitationalAcceleration = tonumber(meta.gravitationalAcceleration) or workspace.Gravity,
-			deltaT = tonumber(meta.lifetimeSec) or 3,
-			drawDurationSeconds = tonumber(source.maxStrengthChargeSec) or 1
-		}, item.tool, source, ammo, nil, projectile)
-		if not ok then return false end
-		if type(result) == 'table' and type(result.await) == 'function' then
-			local awaited, success, value = pcall(result.await, result)
-			return awaited and success == true and value ~= false
-		end
-		return result ~= false
-	end
+        local controller = bedwars.ProjectileController
+        if not controller or type(controller.launchProjectileWithValues) ~= 'function' then return false end
+        local shots = store.projectileAuraShots or {}
+        store.projectileAuraShots = shots
+        local now = tick()
+        for i = #shots, 1, -1 do
+            if now - shots[i].At > 5 then table.remove(shots, i) end
+        end
+        while #shots >= 128 do table.remove(shots, 1) end
+        store.projectileAuraShotSerial = (store.projectileAuraShotSerial or 0) + 1
+        local shot = {
+            Id = store.projectileAuraShotSerial,
+            Origin = shootPosition, Velocity = velocity,
+            Gravity = tonumber(meta.gravitationalAcceleration) or workspace.Gravity,
+            Projectile = projectile, At = now, Character = lplr.Character,
+            FlightTime = tonumber(meta.lifetimeSec) or 3
+        }
+        table.insert(shots, shot)
+        local function finish(accepted)
+            shot.Accepted = accepted
+            if vapeEvents then vapeEvents.ProjectileAuraShot:Fire(shot.Id) end
+            return accepted
+        end
+        local ok, result = pcall(controller.launchProjectileWithValues, controller, {
+            initialVelocity = velocity,
+            positionFrom = shootPosition,
+            gravitationalAcceleration = shot.Gravity,
+            deltaT = tonumber(meta.lifetimeSec) or 3,
+            drawDurationSeconds = tonumber(source.maxStrengthChargeSec) or 1
+        }, item.tool, source, ammo, nil, projectile)
+        if not ok or result == false then return finish(false) end
+        shot.Launched = true
+        if vapeEvents then vapeEvents.ProjectileAuraShot:Fire(shot.Id) end
+        if type(result) == 'table' and type(result.await) == 'function' then
+            local awaited, success, value = pcall(result.await, result)
+            return finish(awaited and success == true and value ~= false)
+        end
+        return finish(result ~= false)
+    end
 
 	local function insideFOV(ent)
 		return circleLibrary ~= nil and circleLibrary.ContainsEntity ~= nil and circleLibrary.ContainsEntity(ent, FOV.Value)
@@ -9088,7 +9127,6 @@ run(function()
 		Darker = true
 	})
 end)
-
 
 --@aether-file Blatant/ProjectileDodger.lua
 run(function()
@@ -19085,6 +19123,11 @@ end)
 
 --@aether-file Utility/EmoteWheelEditor.lua
 run(function()
+ if not vape.Libraries.emoteaudio then
+  vape.Libraries.emoteaudio = loadstring(readfile('MeowClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
+  vape:Clean(function() vape.Libraries.emoteaudio:Destroy() end)
+ end
+ local emoteAudio = vape.Libraries.emoteaudio
 	local EmoteWheelEditor
 	local SLOTS = 8
 	local Slots, Ids = {}, {}
@@ -19101,7 +19144,8 @@ run(function()
 		return a < b
 	end)
 	local holds = {}
-	local Track, Moved
+	local Track, Moved, Stopped, Died, Removing, StopAudio
+	local NativeStopAudio
 	local oldEmote, ownEmote
 
 	local function hold(slot, value)
@@ -19133,6 +19177,10 @@ run(function()
 	end
 
 	local function stopTrack()
+		if Died then Died:Disconnect() Died = nil end
+		if Removing then Removing:Disconnect() Removing = nil end
+		if StopAudio then StopAudio() StopAudio = nil end
+		if Stopped then Stopped:Disconnect() Stopped = nil end
 		if Moved then
 			Moved:Disconnect()
 			Moved = nil
@@ -19153,7 +19201,7 @@ run(function()
 		end
 	end
 
-	local function playCustom(id)
+	local function playCustom(id, kind)
 		stopTrack()
 		local humanoid = lplr.Character and lplr.Character:FindFirstChildWhichIsA('Humanoid')
 		local animator = humanoid and humanoid:FindFirstChildWhichIsA('Animator')
@@ -19167,7 +19215,11 @@ run(function()
 			return
 		end
 		Track = track
+		Stopped = track.Stopped:Connect(stopTrack)
+		Died = humanoid.Died:Connect(stopTrack)
+		Removing = lplr.CharacterRemoving:Connect(stopTrack)
 		track:Play()
+		StopAudio = emoteAudio:Start(lplr, kind)
 		Moved = humanoid:GetPropertyChangedSignal('MoveDirection'):Connect(function()
 			if humanoid.MoveDirection.Magnitude > 0 then
 				stopTrack()
@@ -19193,9 +19245,12 @@ run(function()
 			if not EmoteWheelEditor.Enabled then
 				return old(self, kind, ...)
 			end
+			stopTrack()
 			local custom = customFor(kind)
 			if custom then
-				playCustom(custom)
+				local maid = self.emoteMaids and self.emoteMaids[lplr.UserId]
+				if maid then maid:DoCleaning() end
+				playCustom(custom, kind)
 				return
 			end
 			local client = bedwars.Client
@@ -19219,6 +19274,7 @@ run(function()
 				end
 				return proxy
 			end
+			local previousMaid = self.emoteMaids and self.emoteMaids[lplr.UserId]
 			local result = table.pack(pcall(old, self, kind, ...))
 			if hadGet then
 				client.Get = hadGet
@@ -19228,12 +19284,20 @@ run(function()
 			if result[1] then
 				local char = lplr.Character
 				local maid = type(self.emoteMaids) == 'table' and self.emoteMaids[lplr.UserId]
-				if char and type(maid) == 'table' and maid.GiveTask and char:GetAttribute('PlayingEmote') ~= kind then
+				if char and type(maid) == 'table' and maid ~= previousMaid and maid.GiveTask and char:GetAttribute('PlayingEmote') ~= kind then
 					char:SetAttribute('PlayingEmote', kind)
 					maid:GiveTask(function()
 						if char:GetAttribute('PlayingEmote') == kind then
 							char:SetAttribute('PlayingEmote', nil)
 						end
+					end)
+				end
+				if char and type(maid) == 'table' and maid ~= previousMaid and maid.GiveTask then
+					local stopAudio = emoteAudio:Start(lplr, kind)
+					NativeStopAudio = stopAudio
+					maid:GiveTask(function()
+						stopAudio()
+						if NativeStopAudio == stopAudio then NativeStopAudio = nil end
 					end)
 				end
 				return table.unpack(result, 2, result.n)
@@ -19258,6 +19322,7 @@ run(function()
 			else
 				unhook()
 				stopTrack()
+				if NativeStopAudio then NativeStopAudio() NativeStopAudio = nil end
 				for slot = 1, SLOTS do
 					hold(slot, nil)
 				end
@@ -19285,7 +19350,6 @@ run(function()
 		})
 	end
 end)
-
 
 --@aether-file Utility/ShopClicker.lua
 run(function()
@@ -28117,91 +28181,253 @@ end)
 
 --@aether-file Inventory/FastConsume.lua
 run(function()
-	local FastConsume
-	local Value
-	local realDuration = setmetatable({}, {__mode = 'k'})
-	local realHold = setmetatable({}, {__mode = 'k'})
-	local oldStart, oldUpdate, startHook, updateHook
+    local FastConsume, HoldTime, Multiplier
+    local inputService = game:GetService('UserInputService')
+    local promptService = game:GetService('ProximityPromptService')
+    local sessions = setmetatable({}, {__mode = 'k'})
+    local originalHolds = setmetatable({}, {__mode = 'k'})
+    local originalDurations = setmetatable({}, {__mode = 'k'})
+    local current, lastInput
+    local lastNotice = -math.huge
+    local class, originalStart, originalUpdate, startHook, updateHook
+    local remoteClass, originalAsync, originalCall, asyncHook, callHook
 
-	local function factor()
-		return math.clamp(Value.Value / 40, 0, 1)
-	end
-
-	local function scaleClick(self)
-		local base = realDuration[self]
-		if base == nil then
-			base = self.durationSeconds
-			realDuration[self] = base
-		end
-		if type(base) == 'number' then
-			self.durationSeconds = base * factor()
-		end
-	end
-
-	local function scalePrompt(prompt)
-		local base = realHold[prompt]
-		if base == nil then
-			base = prompt.HoldDuration
-			realHold[prompt] = base
-		end
-		local scaled = base * factor()
-		if prompt.HoldDuration ~= scaled then prompt.HoldDuration = scaled end
-	end
-
-	FastConsume = vape.Categories.Inventory:CreateModule({
-		Name = 'FastConsume',
-		Function = function(callback)
-			local class = bedwars.ClickHold
-			if callback then
-				if class and not startHook then
-					oldStart, oldUpdate = class.startClick, class.updateDuration
-					startHook = function(self, ...)
-						if FastConsume.Enabled then scaleClick(self) end
-						return oldStart(self, ...)
-					end
-					updateHook = function(self, seconds, ...)
-						realDuration[self] = seconds
-						local result = oldUpdate(self, seconds, ...)
-						if FastConsume.Enabled and type(seconds) == 'number' then self.durationSeconds = seconds * factor() end
-						return result
-					end
-					class.startClick = startHook
-					class.updateDuration = updateHook
-				end
-				FastConsume:Clean(proximityPromptService.PromptShown:Connect(scalePrompt))
-				FastConsume:Clean(proximityPromptService.PromptButtonHoldBegan:Connect(scalePrompt))
-			else
-				if class and startHook then
-					if rawget(class, 'startClick') == startHook then class.startClick = oldStart end
-					if rawget(class, 'updateDuration') == updateHook then class.updateDuration = oldUpdate end
-					if class.startClick ~= startHook then startHook, updateHook = nil, nil end
-				end
-				for self, base in realDuration do
-					self.durationSeconds = base
-				end
-				table.clear(realDuration)
-				for prompt, base in realHold do
-					if prompt.Parent and prompt.HoldDuration ~= base then prompt.HoldDuration = base end
-				end
-				table.clear(realHold)
-			end
-		end,
-		Tooltip = 'Eats, drinks, opens and finishes every hold action faster, including hold prompts'
-	})
-	Value = FastConsume:CreateSlider({
-		Name = 'Multiplier',
-		Min = 0,
-		Max = 100,
-		Function = function()
-			if not FastConsume.Enabled then return end
-			for prompt in realHold do
-				if prompt.Parent then scalePrompt(prompt) end
-			end
-		end,
-		Tooltip = 'How long hold actions take; 40 is the normal time and 0 is instant'
-	})
+    local function factor() return math.clamp(Multiplier.Value / 40, 0, 1) end
+    local function amount(tool) return tool and tonumber(tool:GetAttribute('Amount')) end
+    local function privateTool(id)
+        local gui = lplr:FindFirstChildOfClass('PlayerGui')
+        local private = gui and gui:FindFirstChild('PrivateInventory')
+        local own = private and private:FindFirstChild(lplr.Name)
+        return own and own:FindFirstChild(id)
+    end
+    local function activeEffect(id)
+        local effect = id == 'speed_potion' and 'speed' or id == 'golden_apple' and 'golden_apple'
+        local value = effect and lplr.Character and lplr.Character:GetAttribute('StatusEffect_'..effect)
+        if type(value) == 'number' and value > 100000000 then return value > workspace:GetServerTimeNow(), effect end
+        return value ~= nil and value ~= false and value ~= 0, effect
+    end
+    local function notify(message)
+        if os.clock() - lastNotice > 4 then
+            lastNotice = os.clock()
+            vape:CreateNotification('FastConsume', message, 4, 'info')
+        end
+    end
+    local function managedRemotes()
+        local node = replicatedStorage
+        for _, name in {'rbxts_include', 'node_modules', '@rbxts', 'net', 'out', '_NetManaged'} do node = node and node:FindFirstChild(name) end
+        return node
+    end
+    local function remember(session)
+        FastConsume.ConsumeHistory = FastConsume.ConsumeHistory or {}
+        table.insert(FastConsume.ConsumeHistory, session)
+        if #FastConsume.ConsumeHistory > 12 then table.remove(FastConsume.ConsumeHistory, 1) end
+    end
+    local function cancel(session, reason)
+        session.Phase, session.Outcome, session.Finished = 'cancelled', reason or 'cancelled', os.clock()
+        session.Until = os.clock() + 0.25
+        if current == session then current = nil end
+        if store.consumeSession == session then store.consumeSession = nil end
+    end
+    local function finish(session, outcome)
+        session.Phase, session.Outcome, session.Finished = 'finished', outcome, os.clock()
+        session.After = amount(privateTool(session.Item) or session.Tool)
+        session.Until = os.clock() + 0.75
+        if current == session then current = nil end
+        FastConsume:Clean(task.delay(0.75, function()
+            if store.consumeSession == session then store.consumeSession = nil end
+            if sessions[session.Tool] == session then sessions[session.Tool] = nil end
+        end))
+    end
+    local function commit(session)
+        if not FastConsume.Enabled or current ~= session or session.Phase ~= 'holding' then return end
+        if lplr.Character ~= session.Character or not session.Tool.Parent then cancel(session, 'character changed'); return end
+        if activeEffect(session.Item) then cancel(session, 'effect already active'); return end
+        session.Phase, session.Committed, session.Outcome = 'consuming', os.clock(), 'pending'
+        session.Until = os.clock() + session.Duration + 3
+        FastConsume:Clean(task.spawn(function()
+            local ok, err = pcall(function()
+                local net = managedRemotes()
+                local start = net and net:FindFirstChild('StartConsume')
+                local complete = net and net:FindFirstChild('ConsumeItem')
+                if not start or not complete then error('Consume remotes are unavailable') end
+                session.Before = amount(session.Tool)
+                local _, effect = activeEffect(session.Item)
+                local beforeEffect = effect and session.Character:GetAttribute('StatusEffect_'..effect)
+                session.NetworkStarted = os.clock()
+                start:FireServer({item = session.Tool})
+                -- Changing the equipped item invalidates the server's previous start.
+                -- Let the equip settle, then begin a fresh full duration for this item.
+                local hand = session.Character:FindFirstChild('HandInvItem')
+                local lastHand = hand and hand.Value
+                local changedAt, restartPending
+                local deadline = session.NetworkStarted + session.Duration + 0.08
+                local limit = os.clock() + 20
+                while os.clock() < deadline or restartPending do
+                    task.wait(0.03)
+                    if not FastConsume.Enabled or session.Phase ~= 'consuming' or lplr.Character ~= session.Character then return end
+                    if not session.Tool.Parent then finish(session, 'item removed'); return end
+                    local value = hand and hand.Value
+                    if value ~= lastHand then
+                        lastHand, changedAt, restartPending = value, os.clock(), true
+                    end
+                    if os.clock() >= limit then finish(session, 'cancelled'); notify('Consumption cancelled after repeated item switches.'); return end
+                    if restartPending and os.clock() - changedAt >= 0.2 then
+                        session.Restarts = (session.Restarts or 0) + 1
+                        session.NetworkStarted = os.clock()
+                        start:FireServer({item = session.Tool})
+                        deadline = session.NetworkStarted + session.Duration + 0.08
+                        session.Until = deadline + 3
+                        restartPending = false
+                    end
+                end
+                for attempt = 1, 3 do
+                    if not FastConsume.Enabled or session.Phase ~= 'consuming' or lplr.Character ~= session.Character then return end
+                    local nowAmount = amount(privateTool(session.Item) or session.Tool)
+                    local nowEffect = effect and session.Character:GetAttribute('StatusEffect_'..effect)
+                    if not session.Tool.Parent or (session.Before and nowAmount and nowAmount < session.Before)
+                        or (effect and nowEffect ~= beforeEffect and activeEffect(session.Item)) then finish(session, 'confirmed'); return end
+                    session.Attempts = attempt
+                    session.Response = complete:InvokeServer({item = session.Tool})
+                    if session.Response == true then finish(session, 'accepted'); return end
+                    task.wait(0.15)
+                end
+                finish(session, 'rejected')
+                notify('The server did not accept this consume request.')
+            end)
+            if not ok then finish(session, 'error'); session.Error = tostring(err); notify('Could not complete the consume request.') end
+        end))
+    end
+    local function begin(id)
+        if not FastConsume.Enabled then return false end
+        if current and (current.Phase == 'holding' or current.Phase == 'consuming') then return false end
+        if store.consumeSession and store.consumeSession.Until > os.clock() then return false end
+        local active, effect = activeEffect(id)
+        if active then notify(effect == 'speed' and 'Speed is already active.' or 'The golden apple effect is already active.'); return false end
+        local tool, meta = privateTool(id), bedwars.ItemMeta[id]
+        if not tool or not meta or not meta.consumable or (amount(tool) or 1) <= 0 then return false end
+        local hold = HoldTime.Value
+        local session = {Item = id, Tool = tool, Character = lplr.Character, Began = os.clock(), Hold = hold,
+            Duration = tonumber(meta.consumable.consumeTime) or 1, Phase = 'holding', Source = 'manual', Outcome = 'holding'}
+        session.Until = session.Began + hold + session.Duration + 3
+        current, sessions[tool], store.consumeSession = session, session, session
+        remember(session)
+        FastConsume:Clean(task.defer(function()
+            session.Input = lastInput
+            if session.Phase ~= 'holding' then return end
+            if hold == 0 then commit(session)
+            else FastConsume:Clean(task.delay(hold, function() commit(session) end)) end
+        end))
+        return true
+    end
+    local function release()
+        local session = current
+        if not session or session.Phase ~= 'holding' then return end
+        if os.clock() - session.Began >= session.Hold then commit(session)
+        else cancel(session, 'released before hold time') end
+    end
+    local function isTrigger(input)
+        return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+            or input.KeyCode == Enum.KeyCode.ButtonR2
+    end
+    local function connectSignal(signal, callback)
+        if signal then
+            local connection = signal:setPriority(-1000):connect(callback)
+            FastConsume:Clean(function() connection:Destroy() end)
+        end
+    end
+    local function managedRequest(request)
+        local session = type(request) == 'table' and sessions[request.item]
+        return session and session.Until > os.clock()
+    end
+    local function installRemoteHooks()
+        local wrapper = bedwars.Client:Get('ConsumeItem')
+        local mt = getmetatable(wrapper)
+        remoteClass = mt and mt.__index
+        if type(remoteClass) ~= 'table' then return end
+        originalAsync, originalCall = remoteClass.CallServerAsync, remoteClass.CallServer
+        asyncHook = function(self, request, ...)
+            if FastConsume.Enabled and self.name == 'ConsumeItem' and managedRequest(request) then
+                return bedwars.RuntimeLib.Promise.resolve(false)
+            end
+            return originalAsync(self, request, ...)
+        end
+        callHook = function(self, request, ...)
+            if FastConsume.Enabled and self.name == 'ConsumeItem' and managedRequest(request) then return false end
+            return originalCall(self, request, ...)
+        end
+        remoteClass.CallServerAsync, remoteClass.CallServer = asyncHook, callHook
+    end
+    local function scalePrompt(prompt)
+        if originalHolds[prompt] == nil then originalHolds[prompt] = prompt.HoldDuration end
+        prompt.HoldDuration = originalHolds[prompt] * factor()
+    end
+    local function installOtherHoldHooks()
+        class = bedwars.ClickHold
+        if not class then return end
+        originalStart, originalUpdate = class.startClick, class.updateDuration
+        startHook = function(self, ...)
+            if not (bedwars.ConsumeController and bedwars.ConsumeController.enabled) then
+                if originalDurations[self] == nil then originalDurations[self] = self.durationSeconds end
+                if type(originalDurations[self]) == 'number' then self.durationSeconds = originalDurations[self] * factor() end
+            end
+            return originalStart(self, ...)
+        end
+        updateHook = function(self, duration, ...)
+            originalDurations[self] = duration
+            local result = originalUpdate(self, duration, ...)
+            if not (bedwars.ConsumeController and bedwars.ConsumeController.enabled) and type(duration) == 'number' then self.durationSeconds = duration * factor() end
+            return result
+        end
+        class.startClick, class.updateDuration = startHook, updateHook
+    end
+    local function restore()
+        if current then cancel(current, 'module disabled') end
+        if remoteClass then
+            if remoteClass.CallServerAsync == asyncHook then remoteClass.CallServerAsync = originalAsync end
+            if remoteClass.CallServer == callHook then remoteClass.CallServer = originalCall end
+        end
+        if class then
+            if class.startClick == startHook then class.startClick = originalStart end
+            if class.updateDuration == updateHook then class.updateDuration = originalUpdate end
+        end
+        for action, duration in originalDurations do action.durationSeconds = duration end
+        for prompt, duration in originalHolds do if prompt.Parent then prompt.HoldDuration = duration end end
+        for _, session in sessions do if store.consumeSession == session then store.consumeSession = nil end end
+        table.clear(originalDurations); table.clear(originalHolds); table.clear(sessions)
+    end
+    FastConsume = vape.Categories.Inventory:CreateModule({
+        Name = 'FastConsume',
+        Tooltip = 'Click once to consume in the background. Hold time sets the activation press; you can release or switch items after activation.',
+        Function = function(enabled)
+            if enabled then
+                installRemoteHooks(); installOtherHoldHooks()
+                connectSignal(bedwars.SyncEvents.StartConsuming, function(event)
+                    if event:isCancelled() then return end
+                    event:setCancelled(true)
+                    begin(event.itemType)
+                end)
+                FastConsume:Clean(inputService.InputBegan:Connect(function(input) if isTrigger(input) then lastInput = input end end))
+                FastConsume:Clean(inputService.InputEnded:Connect(function(input)
+                    if isTrigger(input) and (not current or not current.Input or current.Input.UserInputType ~= Enum.UserInputType.Touch or current.Input == input) then release() end
+                end))
+                FastConsume:Clean(lplr.CharacterAdded:Connect(function() if current then cancel(current, 'character changed') end end))
+                FastConsume:Clean(promptService.PromptShown:Connect(scalePrompt))
+                FastConsume:Clean(promptService.PromptButtonHoldBegan:Connect(scalePrompt))
+            else restore() end
+        end
+    })
+    FastConsume.BeginConsume = begin
+    FastConsume.ReleaseConsume = release
+    HoldTime = FastConsume:CreateSlider({
+        Name = 'Hold time', Min = 0, Max = 5, Default = 0, Decimal = 10, Suffix = ' seconds',
+        Tooltip = '0 = one click. Higher values require this long a press before consumption starts in the background. Release early to cancel.'
+    })
+    Multiplier = FastConsume:CreateSlider({
+        Name = 'Multiplier', Min = 0, Max = 100, Default = 40,
+        Tooltip = 'Controls other hold actions and prompts. Consumables use Hold time instead. 40 is normal.',
+        Function = function() if FastConsume.Enabled then for prompt in originalHolds do if prompt.Parent then scalePrompt(prompt) end end end end
+    })
 end)
-
 
 --@aether-file Inventory/FastDrop.lua
 run(function()
@@ -48886,12 +49112,14 @@ run(function()
     local Thickness
     local Color
     local Fade
+    local AuraTracers
 
     local rayCheck = RaycastParams.new()
     rayCheck.FilterType = Enum.RaycastFilterType.Exclude
 
     local launchHook
     local lastTraced = 0
+    local seenProjectiles = setmetatable({}, {__mode = 'k'})
 	local pendingLaunch
 	local function muzzleOrigin(origin, velocity)
 		local constants = bedwars and bedwars.BowConstantsTable
@@ -48907,37 +49135,71 @@ run(function()
 	end
 	local releaseWindow = 0.5
 
-    local function drawTracer(origin, velocity, gravity)
+    local function drawTracer(origin, velocity, gravity, aura, flightTime)
 	local velocityMagnitude = velocity.Magnitude
 	if velocityMagnitude <= 0 then return end
 	local velocityUnit = velocity / velocityMagnitude
 	rayCheck.FilterDescendantsInstances = {lplr.Character}
 	local ray = workspace:Raycast(origin, velocityUnit * 2000, rayCheck)
 	local endpoint = ray and ray.Position or (origin + velocityUnit * 2000)
-	lastTraced = tick()
-	pendingLaunch = nil
+	if not aura then
+		lastTraced = tick()
+		pendingLaunch = nil
+	end
 	prediction.SpawnArcTracer(
 		origin,
 		velocityUnit,
 		velocityMagnitude,
 		gravity,
-		(endpoint - origin).Magnitude / velocityMagnitude,
+		math.min((endpoint - origin).Magnitude / velocityMagnitude, flightTime or math.huge),
 		Curve.Value,
 		{
 			Color = Color3.fromHSV(Color.Hue, Color.Sat, Color.Value),
-			Transparency = Opacity.Value,
+			Opacity = Opacity.Value,
 			Thick = Thickness.Value,
 			Material = Enum.Material[Material.Value],
 			Lifetime = Lifetime.Value,
 			Fade = Fade.Enabled,
 		}
 	)
+        return true
+    end
+
+    local function drawAuraShot(shot)
+        if not BulletTracers.Enabled or not AuraTracers.Enabled or shot.Traced or shot.Accepted == false then return end
+        if not (shot.Launched or shot.Spawned or shot.Accepted) then return end
+        if shot.Character ~= lplr.Character then return end
+        -- Aura already supplies its muzzle origin; applying the offset again shifts the trail.
+        shot.Traced = drawTracer(shot.Origin, shot.Velocity, shot.Gravity, true, shot.FlightTime) or nil
+    end
+
+    local function receiveAuraShot(id)
+        -- BindableEvents copy tables. Send an ID and retain the original shot state.
+        for _, shot in store.projectileAuraShots or {} do
+            if shot.Id == id then drawAuraShot(shot); return end
+        end
+    end
+
+    local function auraShotFor(projectile, origin, velocity)
+        for _, shot in store.projectileAuraShots or {} do
+            if shot.Spawned or shot.Character ~= lplr.Character or tick() - shot.At > 5 then continue end
+            local sameType = projectile.Name == shot.Projectile
+            local sameVelocity = typeof(velocity) == 'Vector3' and velocity.Magnitude > 0
+                and (velocity - shot.Velocity).Magnitude <= math.max(2, shot.Velocity.Magnitude * 0.1)
+            local nearOrigin = (origin - shot.Origin).Magnitude <= math.max(8, shot.Velocity.Magnitude * 0.2)
+            if nearOrigin and (sameType or sameVelocity) then
+                shot.Spawned = true
+                return shot
+            end
+        end
     end
 
     BulletTracers = vape.Categories.Render:CreateModule({
 	Name = 'ProjectileTracers',
 	Function = function(callback)
+        if not callback then table.clear(seenProjectiles) end
 		if callback then
+            BulletTracers:Clean(vapeEvents.ProjectileAuraShot.Event:Connect(receiveAuraShot))
 			if bedwars.ProjectileLaunchHook then
 				launchHook = bedwars.ProjectileLaunchHook:Add('ProjectileTracers', 5, function(nextLaunch, ...)
 					local result = nextLaunch(...)
@@ -48965,6 +49227,16 @@ run(function()
 					if projectile:GetAttribute('ProjectileShooter') ~= lplr.UserId then
 						return
 					end
+                    if not BulletTracers.Enabled or not projectile.Parent or seenProjectiles[projectile] then return end
+                    seenProjectiles[projectile] = true
+                    local origin = projectile:GetPivot().Position
+                    local part = projectile:IsA('BasePart') and projectile or projectile.PrimaryPart
+                    local velocity = part and part.AssemblyLinearVelocity or Vector3.zero
+                    local auraShot = auraShotFor(projectile, origin, velocity)
+                    if auraShot then
+                        drawAuraShot(auraShot)
+                        return
+                    end
 					if tick() - lastTraced < 0.35 then return end
 					local launch = pendingLaunch
 					if launch and (tick() - launch.At) <= releaseWindow then
@@ -48972,8 +49244,6 @@ run(function()
 						return
 					end
 					pendingLaunch = nil
-					local origin = projectile:GetPivot().Position
-					local velocity = projectile.PrimaryPart and projectile.PrimaryPart.Velocity or Vector3.zero
 					local meta = bedwars.ProjectileMeta[projectile.Name]
 					drawTracer(origin, velocity, meta and tonumber(meta.gravitationalAcceleration) or workspace.Gravity)
 				end)
@@ -48985,6 +49255,12 @@ run(function()
 		end
 	end,
 	Tooltip = 'Changes how projectile trails look'
+    })
+
+    AuraTracers = BulletTracers:CreateToggle({
+        Name = 'Projectile Aura',
+        Default = true,
+        Tooltip = 'Show trails for ProjectileAura shots using the tracer settings below'
     })
 
     local materials = {'SmoothPlastic'}
@@ -49035,311 +49311,6 @@ run(function()
 	Default = true
     })
 end)
-
-
---@aether-file Legit/SkinChanger.lua
-run(function()
-	local SkinChanger
-	local Options = {}
-	local skins, families, groups, order = {}, {}, {}, {}
-	local names, extras = {}, {}
-	local sounds = {}
-	local added = setmetatable({}, {__mode = 'k'})
-	local watching, lasthand, queued
-	local tiers = {leather = true, chainmail = true, wood = true, stone = true, gold = true, iron = true, diamond = true, emerald = true}
-	
-	local function getSkinMeta(skin)
-		local getItemSkinMeta = bedwars.getItemSkinMeta
-		return type(getItemSkinMeta) == 'function' and getItemSkinMeta(skin) or nil
-	end
-
-	for _, v in bedwars.ItemSkinType or {} do
-		local meta = getSkinMeta(v)
-		local item = meta and meta.itemType and bedwars.ItemMeta[meta.itemType]
-		if item and not item.block then
-			local label = `_{v}_`
-			for i in meta.itemType:gmatch('[^_]+') do
-				label = label:gsub(`_{i}_`, '_')
-			end
-			label = label:gsub('^_+', ''):gsub('_+$', '')
-			label = (tostring(label ~= '' and label or v):gsub('_', ' '):gsub('%a+', function(word)
-				return `{word:sub(1, 1):upper()}{word:sub(2)}`
-			end))
-	
-			skins[meta.itemType] = skins[meta.itemType] or {}
-			skins[meta.itemType][label] = v
-		end
-	end
-	
-	for i in skins do
-		local family = i:gsub('_%d+$', '')
-		local tier, base = family:match('^([^_]+)_(.+)$')
-		family = tier and tiers[tier] and base or family
-		if not groups[family] then
-			groups[family] = {}
-			table.insert(order, family)
-		end
-		families[i] = family
-		table.insert(groups[family], i)
-	end
-	
-	for i, v in groups do
-		names[i] = (tostring(#v > 1 and i or v[1]):gsub('_', ' '):gsub('%a+', function(word)
-			return `{word:sub(1, 1):upper()}{word:sub(2)}`
-		end))
-	end
-	table.sort(order, function(a, b)
-		return names[a] < names[b]
-	end)
-	
-	for _, v in {'lobby_kaida_claw', 'bear_claws', 'summoner_claw_1', 'summoner_claw_2', 'summoner_claw_3', 'summoner_claw_4'} do
-		if replicatedStorage.Items and replicatedStorage.Items:FindFirstChild(v) then
-			local label = (tostring((v:gsub('^lobby_', ''))):gsub('_', ' '):gsub('%a+', function(word)
-				return `{word:sub(1, 1):upper()}{word:sub(2)}`
-			end))
-			extras[label] = v
-		end
-	end
-	
-	local function applyModel(accessory)
-		local family = SkinChanger.Enabled and families[accessory.Name]
-		local option = family and Options[family]
-		local label = option and option.Value
-		local model = label and (extras[label] or skins[accessory.Name][label]) or nil
-		local handle = accessory:FindFirstChild('Handle')
-		local template = replicatedStorage.Items and replicatedStorage.Items:FindFirstChild(model or '')
-		if not handle or not template then return end
-		if added[accessory] then return end
-	
-		local grip = handle:FindFirstChild('RightGripAttachment')
-		local templategrip = template.Handle:FindFirstChild('RightGripAttachment')
-		local record = {
-			Parts = {},
-			Size = handle.Size,
-			Grip = grip and grip.CFrame or nil
-		}
-		added[accessory] = record
-	
-		for _, v in handle:GetChildren() do
-			if v:IsA('BasePart') and v:GetAttribute('SkinHidden') == nil then
-				v:SetAttribute('SkinHidden', v.Transparency)
-				v.Transparency = 1
-			end
-		end
-	
-		if handle:IsA('MeshPart') and template.Handle:IsA('MeshPart') then
-			handle:ApplyMesh(template.Handle)
-		end
-		handle.Size = template.Handle.Size
-		if grip and templategrip then
-			grip.CFrame = templategrip.CFrame
-		end
-	
-		for _, v in template.Handle:GetChildren() do
-			if v:IsA('BasePart') then
-				local part = v:Clone()
-				part.CanCollide = false
-				part.CanTouch = false
-				part.CanQuery = false
-				part.Massless = true
-				part.CFrame = handle.CFrame * (template.Handle.CFrame:Inverse() * v.CFrame)
-				part.Parent = handle
-	
-				local weld = Instance.new('WeldConstraint')
-				weld.Part0 = handle
-				weld.Part1 = part
-				weld.Parent = part
-				table.insert(record.Parts, part)
-			end
-		end
-	end
-	
-	local function applySkins()
-		for i in skins do
-			local meta = bedwars.ItemMeta[i]
-			if meta and meta.sword then
-				local family = SkinChanger.Enabled and families[i]
-				local option = family and Options[family]
-				local label = option and option.Value
-				local skin = label and not extras[label] and skins[i][label] or nil
-				local skinmeta = skin and getSkinMeta(skin)
-				local sword = skinmeta and skinmeta.sword
-				if sword and (sword.swingSounds or sword.hitSounds) then
-					if not sounds[i] then
-						sounds[i] = {swing = meta.sword.swingSounds, hit = meta.sword.hitSounds}
-					end
-					meta.sword.swingSounds = sword.swingSounds or sounds[i].swing
-					meta.sword.hitSounds = sword.hitSounds or sounds[i].hit
-				elseif sounds[i] then
-					meta.sword.swingSounds = sounds[i].swing
-					meta.sword.hitSounds = sounds[i].hit
-					sounds[i] = nil
-				end
-			end
-		end
-	
-		local inventory = store.inventory.inventory
-		local changed = false
-		for _, v in inventory.items do
-			local family = SkinChanger.Enabled and families[v.itemType]
-			local option = family and Options[family]
-			local label = option and option.Value
-			local skin = label and not extras[label] and skins[v.itemType][label] or nil
-			if v.itemSkin ~= skin then
-				v.itemSkin = skin
-				changed = true
-			end
-		end
-		if inventory.hand then
-			local family = SkinChanger.Enabled and families[inventory.hand.itemType]
-			local option = family and Options[family]
-			local label = option and option.Value
-			local skin = label and not extras[label] and skins[inventory.hand.itemType][label] or nil
-			if inventory.hand.itemSkin ~= skin then
-				inventory.hand.itemSkin = skin
-				changed = true
-			end
-		end
-	
-		local hand = inventory.hand and inventory.hand.itemType
-		if not changed and hand == lasthand then return end
-	
-		lasthand = hand
-		bedwars.InventoryViewmodelController:handleStore(bedwars.Store:getState())
-		if not lplr.Character then return end
-	
-		for _, v in lplr.Character:GetChildren() do
-			if not v:IsA('Accessory') then continue end
-	
-			local record = added[v]
-			if record then
-				local handle = v:FindFirstChild('Handle')
-				local template = replicatedStorage.Items and replicatedStorage.Items:FindFirstChild(v.Name)
-				for _, v2 in record.Parts do
-					v2:Destroy()
-				end
-	
-				for _, v2 in handle and handle:GetChildren() or {} do
-					local transparency = v2:GetAttribute('SkinHidden')
-					if transparency then
-						v2.Transparency = transparency
-						v2:SetAttribute('SkinHidden', nil)
-					end
-				end
-				added[v] = nil
-	
-				if handle then
-					if template and handle:IsA('MeshPart') and template.Handle:IsA('MeshPart') then
-						handle:ApplyMesh(template.Handle)
-					end
-					handle.Size = record.Size
-	
-					local grip = handle:FindFirstChild('RightGripAttachment')
-					if grip and record.Grip then
-						grip.CFrame = record.Grip
-					end
-				end
-			end
-	
-			applyModel(v)
-		end
-	end
-	
-	local function queueSkins()
-		if queued then return end
-	
-		queued = true
-		task.defer(function()
-			queued = false
-			applySkins()
-		end)
-	end
-	
-	SkinChanger = vape.Categories.Legit:CreateModule({
-		Name = 'SkinChanger',
-		Function = function(callback)
-			if callback then
-				SkinChanger:Clean(vapeEvents.InventoryChanged.Event:Connect(queueSkins))
-				SkinChanger:Clean(vapeEvents.InventoryAmountChanged.Event:Connect(queueSkins))
-				SkinChanger:Clean(lplr.CharacterAdded:Connect(function(char)
-					lasthand = nil
-					if watching then
-						watching:Disconnect()
-					end
-					watching = char.ChildAdded:Connect(function(v)
-						if v:IsA('Accessory') and v:WaitForChild('Handle', 3) and SkinChanger.Enabled then
-							applyModel(v)
-						end
-					end)
-	
-					task.spawn(function()
-						for _ = 1, 10 do
-							task.wait(0.4)
-							if not SkinChanger.Enabled then return end
-							applySkins()
-						end
-					end)
-				end))
-	
-				if lplr.Character then
-					if watching then
-						watching:Disconnect()
-					end
-					watching = lplr.Character.ChildAdded:Connect(function(v)
-						if v:IsA('Accessory') and v:WaitForChild('Handle', 3) and SkinChanger.Enabled then
-							applyModel(v)
-						end
-					end)
-				end
-			elseif watching then
-				watching:Disconnect()
-				watching = nil
-			end
-			applySkins()
-		end,
-		Tooltip = 'Reskins the items you hold, only on your screen'
-	})
-	
-	for _, v in order do
-		local list, seen = {}, {}
-		for _, v2 in groups[v] do
-			for i2 in skins[v2] do
-				if not seen[i2] then
-					seen[i2] = true
-					table.insert(list, i2)
-				end
-			end
-		end
-	
-		local melee = false
-		for _, v2 in groups[v] do
-			local meta = bedwars.ItemMeta[v2]
-			if meta and meta.sword then
-				melee = true
-				break
-			end
-		end
-	
-		if melee then
-			for i2 in extras do
-				table.insert(list, i2)
-			end
-		end
-	
-		table.sort(list)
-		table.insert(list, 1, 'None')
-		Options[v] = SkinChanger:CreateDropdown({
-			Name = names[v],
-			List = list,
-			Function = function()
-				if SkinChanger.Enabled then
-					applySkins()
-				end
-			end
-		})
-	end
-end)
-
 
 --@aether-file Legit/StreamDisabler.lua
 run(function()
@@ -49478,84 +49449,269 @@ end)
 
 --@aether-file Utility/AntiEffect.lua
 run(function()
-	local AntiEffect
-	local Dizzy
-	local Fear
-	local Vignettes
-	local oldvignettes
-	
-	AntiEffect = vape.Categories.Utility:CreateModule({
-		Name = 'AntiEffect',
-		Function = function(callback)
-			if callback then
-				if Dizzy.Enabled then
-					runService:UnbindFromRenderStep('dizzy-status')
-				end
-	
-				if Fear.Enabled then
-					runService:UnbindFromRenderStep('werewolf-fear-status')
-				end
-	
-				if Vignettes.Enabled then
-					oldvignettes = bedwars.VignetteController.enableOnScreenEffects
-					bedwars.VignetteController.enableOnScreenEffects = false
-					bedwars.VignetteController:destroyAllVignettes()
-				end
-	
-				local added = bedwars.SyncEvents.StatusEffectAdded:setPriority(1000):connect(function(event)
-					if event.entityInstance ~= lplr.Character then return end
-	
-					if Dizzy.Enabled and event.statusEffect == bedwars.StatusEffectMeta.DIZZY then
-						runService:UnbindFromRenderStep('dizzy-status')
-					end
-	
-					if Fear.Enabled and event.statusEffect == bedwars.StatusEffectMeta.WEREWOLF_FEAR then
-						runService:UnbindFromRenderStep('werewolf-fear-status')
-					end
-				end)
-				AntiEffect:Clean(function()
-					added:Destroy()
-				end)
-			else
-				if oldvignettes ~= nil then
-					bedwars.VignetteController.enableOnScreenEffects = oldvignettes
-					oldvignettes = nil
-				end
-			end
-		end,
-		Tooltip = 'Removes debuff effects on your screen'
-	})
-	local VignettesState
-	local VignettesChanged = function(callback)
-			if AntiEffect.Enabled and callback then
-				oldvignettes = bedwars.VignetteController.enableOnScreenEffects
-				bedwars.VignetteController.enableOnScreenEffects = false
-				bedwars.VignetteController:destroyAllVignettes()
-			elseif AntiEffect.Enabled and oldvignettes ~= nil then
-				bedwars.VignetteController.enableOnScreenEffects = oldvignettes
-				oldvignettes = nil
-			end
-		end
-	local Effects
-	Effects = AntiEffect:CreateMultiDropdown({
-		Name = 'Block',
-		List = {'Dizzy', 'Werewolf fear', 'Vignettes'},
-		Default = {'Dizzy', 'Werewolf fear', 'Vignettes'},
-		Function = function()
-			local on = Effects:Has('Vignettes')
-			if VignettesState ~= on then
-				VignettesState = on
-				VignettesChanged(on)
-			end
-		end,
-		Tooltip = 'Which effects to remove'
-	})
-	VignettesState = Effects:Has('Vignettes')
-	Dizzy = setmetatable({}, {__index = function(_, key) if key == 'Enabled' then return Effects:Has('Dizzy') end end})
-	Fear = setmetatable({}, {__index = function(_, key) if key == 'Enabled' then return Effects:Has('Werewolf fear') end end})
-	Vignettes = setmetatable({}, {__index = function(_, key) if key == 'Enabled' then return Effects:Has('Vignettes') end end})
-end)
+    local AntiEffect, Effects
+    local hidden = {}
+    local vignetteController, vignetteSaved, vignetteValue
+    local queued = false
+    local assetKinds, hooks = {}, {}
 
+    local function namedKind(name)
+        name = tostring(name):lower()
+        if name:find('froz', 1, true) or name:find('frost', 1, true) or name:find('freez', 1, true)
+            or name:find('winter_crown_ice', 1, true) or name == 'ice' or name == 'cold' then return 'Frozen' end
+        if name:find('static', 1, true) or name:find('zapped', 1, true) then return 'Static' end
+        return 'Vignettes'
+    end
+
+    local function collectAssets(value, kind, seen)
+        if typeof(value) == 'Instance' then
+            if value:IsA('ParticleEmitter') then assetKinds[value.Texture] = kind end
+            for _, child in value:GetDescendants() do
+                if child:IsA('ParticleEmitter') then assetKinds[child.Texture] = kind end
+            end
+        elseif type(value) == 'string' and value:find('rbxasset', 1, true) then
+            assetKinds[value] = kind
+        elseif type(value) == 'table' and not seen[value] then
+            seen[value] = true
+            for _, nested in value do collectAssets(nested, kind, seen) end
+        end
+    end
+    local scripts = lplr:FindFirstChild('PlayerScripts')
+    local metadataScript = scripts and scripts:FindFirstChild('vignette-meta', true)
+    if metadataScript then
+        local ok, metadata = pcall(require, metadataScript)
+        if ok then
+            for name, config in metadata.VignetteMeta or {} do collectAssets(config, namedKind(name), {}) end
+        end
+    end
+
+    local function selected(name)
+        return name ~= nil and Effects and Effects:Has(name) or false
+    end
+
+    local function restoreHidden()
+        for object, record in hidden do
+            if record.Connection then record.Connection:Disconnect() end
+            pcall(function() object[record.Property] = record.Value end)
+        end
+        table.clear(hidden)
+    end
+
+    local function effectKind(object)
+        if vape.gui and object:IsDescendantOf(vape.gui) then return nil end
+        if object:IsA('ParticleEmitter') then
+            local kind = assetKinds[object.Texture]
+            local camera = workspace.CurrentCamera or gameCamera
+            if camera and object:IsDescendantOf(camera) and object.LockedToPart and object.ZOffset == 3 then
+                return kind or 'Vignettes'
+            end
+            return nil
+        end
+        if object:IsA('ImageLabel') or object:IsA('ImageButton') then
+            if assetKinds[object.Image] then return assetKinds[object.Image] end
+        end
+        local own = object.Name:lower():gsub('[^%w]', '')
+        local screen = object
+        while screen and not screen:IsA('ScreenGui') do screen = screen.Parent end
+        local screenName = screen and screen.Name:lower():gsub('[^%w]', '') or ''
+        local parent = object
+        while parent do
+            local name = parent.Name:lower()
+            if name:find('inventory', 1, true) or name:find('hotbar', 1, true)
+                or name:find('shop', 1, true) or name:find('potionstatus', 1, true)
+                or name:find('meowclient', 1, true) or name:find('targetinfo', 1, true) then return nil end
+            if parent == screen then break end
+            parent = parent.Parent
+        end
+        local name = own..' '..screenName
+        local frozen = name:find('frozen', 1, true) or name:find('frost', 1, true)
+            or name:find('freeze', 1, true) or name:find('icescreen', 1, true)
+            or name:find('iceoverlay', 1, true) or name:find('iceborder', 1, true)
+        local static = name:find('static', 1, true) or name:find('electrifiedscreen', 1, true)
+        local vignette = name:find('vignette', 1, true)
+        if not (frozen or static or vignette) then return nil end
+        -- Keep small status icons; hide the actual screen overlay or effect.
+        local overlay = object:IsA('ScreenGui') or object:IsA('PostEffect')
+            or own:find('overlay', 1, true) or own:find('vignette', 1, true)
+            or own:find('border', 1, true) or own:find('screen', 1, true)
+        if not overlay and object:IsA('GuiObject') then
+            local camera = workspace.CurrentCamera or gameCamera
+            local size, viewport = object.AbsoluteSize, camera and camera.ViewportSize
+            overlay = viewport and size.X >= viewport.X * 0.45 and size.Y >= viewport.Y * 0.45
+        end
+        if not overlay then return nil end
+        if frozen then return 'Frozen' end
+        if static then return 'Static' end
+        if vignette then return 'Vignettes' end
+    end
+
+    local function hide(object)
+        local property = object:IsA('ScreenGui') and 'Enabled'
+            or object:IsA('GuiObject') and 'Visible'
+            or object:IsA('PostEffect') and 'Enabled'
+            or object:IsA('ParticleEmitter') and 'Enabled'
+        if not property then return end
+        local kind = effectKind(object)
+        if not kind or not selected(kind) then return end
+        if not hidden[object] then
+            local record = {Property = property, Value = object[property]}
+            hidden[object] = record
+            record.Connection = object:GetPropertyChangedSignal(property):Connect(function()
+                if AntiEffect.Enabled and object[property] ~= false then
+                    record.Value = object[property]
+                    object[property] = false
+                end
+            end)
+        end
+        object[property] = false
+        if object:IsA('ParticleEmitter') then object:Clear() end
+    end
+
+    local function restoreHooks()
+        for _, record in hooks do
+            if record.Controller[record.Name] == record.Hook then record.Controller[record.Name] = record.Original end
+        end
+        table.clear(hooks)
+    end
+
+    local function configBlocked(value, seen)
+        if selected('Vignettes') then return true end
+        if typeof(value) == 'Instance' and value:IsA('ParticleEmitter') then
+            return selected(assetKinds[value.Texture])
+        elseif type(value) == 'string' then
+            return selected(assetKinds[value])
+        elseif type(value) == 'table' and not seen[value] then
+            seen[value] = true
+            for _, nested in value do if configBlocked(nested, seen) then return true end end
+        end
+        return false
+    end
+
+    local function installHooks()
+        local controller = bedwars.VignetteController
+        if not controller then return end
+        for _, name in {'createVignette', 'createParticlesVignette', 'createRadialVignette'} do
+            local original = controller[name]
+            if type(original) ~= 'function' then continue end
+            local hook = function(self, config, ...)
+                local blocked = name == 'createVignette' and selected(namedKind(config)) or configBlocked(config, {})
+                if AntiEffect.Enabled and blocked then
+                    if name == 'createVignette' then return nil end
+                    return {Destroy = function() end, DoCleaning = function() end, GiveTask = function(_, value) return value end}
+                end
+                return original(self, config, ...)
+            end
+            controller[name] = hook
+            table.insert(hooks, {Controller = controller, Name = name, Original = original, Hook = hook})
+        end
+    end
+
+    local function scan()
+        if not AntiEffect or not AntiEffect.Enabled then return end
+        local gui = lplr:FindFirstChildOfClass('PlayerGui')
+        local camera = workspace.CurrentCamera or gameCamera
+        for _, root in {gui, game:GetService('Lighting'), camera} do
+            if root then
+                for _, object in root:GetDescendants() do hide(object) end
+            end
+        end
+    end
+
+    local function queueScan()
+        if queued then return end
+        queued = true
+        task.defer(function() queued = false; scan() end)
+    end
+
+    local function updateVignettes()
+        local wanted = AntiEffect.Enabled and selected('Vignettes')
+        if wanted then
+            local controller = bedwars.VignetteController
+            if not controller then return end
+            if not vignetteSaved then
+                vignetteController, vignetteValue, vignetteSaved = controller, controller.enableOnScreenEffects, true
+                if type(controller.destroyAllVignettes) == 'function' then pcall(controller.destroyAllVignettes, controller) end
+            end
+            controller.enableOnScreenEffects = false
+        elseif vignetteSaved then
+            vignetteController.enableOnScreenEffects = vignetteValue
+            vignetteController, vignetteValue, vignetteSaved = nil, nil, false
+        end
+    end
+
+    local function removeCameraEffects()
+        if selected('Dizzy') then runService:UnbindFromRenderStep('dizzy-status') end
+        if selected('Werewolf fear') then runService:UnbindFromRenderStep('werewolf-fear-status') end
+    end
+
+    AntiEffect = vape.Categories.Utility:CreateModule({
+        Name = 'AntiEffect',
+        Tooltip = 'Hides screen effects, including static and frozen borders, without removing the status effect itself',
+        Function = function(enabled)
+            if enabled then
+                installHooks()
+                removeCameraEffects()
+                updateVignettes()
+                scan()
+                local gui = lplr:FindFirstChildOfClass('PlayerGui')
+                if gui then AntiEffect:Clean(gui.DescendantAdded:Connect(queueScan)) end
+                AntiEffect:Clean(game:GetService('Lighting').DescendantAdded:Connect(queueScan))
+                local status = bedwars.SyncEvents and bedwars.SyncEvents.StatusEffectAdded
+                if status then
+                    local ok, connection = pcall(function()
+                        return status:setPriority(1000):connect(function(event)
+                            if event.entityInstance == lplr.Character then removeCameraEffects(); queueScan() end
+                        end)
+                    end)
+                    if ok and connection then AntiEffect:Clean(function() connection:Destroy() end) end
+                end
+                AntiEffect:Clean(task.spawn(function()
+                    while AntiEffect.Enabled do
+                        task.wait(0.5)
+                        if AntiEffect.Enabled then updateVignettes(); scan() end
+                    end
+                end))
+            else
+                restoreHidden()
+                restoreHooks()
+                updateVignettes()
+            end
+        end
+    })
+    Effects = AntiEffect:CreateMultiDropdown({
+        Name = 'Block',
+        List = {'Dizzy', 'Werewolf fear', 'Vignettes', 'Frozen', 'Static'},
+        Default = {'Dizzy', 'Werewolf fear', 'Vignettes', 'Frozen', 'Static'},
+        Tooltip = 'Which visual effects to hide; frozen and static status icons remain visible',
+        Function = function()
+            if not AntiEffect.Enabled then return end
+            restoreHidden()
+            updateVignettes()
+            removeCameraEffects()
+            scan()
+        end
+    })
+    local loadEffects, saveEffects = Effects.Load, Effects.Save
+    function Effects:Load(data)
+        if type(data) == 'table' and not data.ScreenOverlayVersion and type(data.Selected) == 'table' then
+            data = table.clone(data)
+            data.Selected = table.clone(data.Selected)
+            for _, name in {'Frozen', 'Static'} do
+                if not table.find(data.Selected, name) then table.insert(data.Selected, name) end
+            end
+        end
+        return loadEffects(self, data)
+    end
+    function Effects:Save(data)
+        saveEffects(self, data)
+        data.Block.ScreenOverlayVersion = 1
+    end
+    vape:Clean(function()
+        restoreHidden()
+        restoreHooks()
+        if vignetteSaved then vignetteController.enableOnScreenEffects = vignetteValue end
+    end)
+end)
 
 --@aether-file Utility/AntiLasso.lua
 run(function()
@@ -59206,7 +59362,12 @@ end)
 
 --@aether-file World/NightmareEmote.lua
 run(function()
- local effects = loadstring(readfile('MeowClient/libraries/nightmare.lua'))()(playersService, game:GetService('ReplicatedStorage'), runService, tweenService)
+ if not vape.Libraries.emoteaudio then
+  vape.Libraries.emoteaudio = loadstring(readfile('MeowClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
+  vape:Clean(function() vape.Libraries.emoteaudio:Destroy() end)
+ end
+ local emoteAudio = vape.Libraries.emoteaudio
+ local effects = loadstring(readfile('MeowClient/libraries/nightmare.lua'))()(playersService, game:GetService('ReplicatedStorage'), runService, tweenService, emoteAudio)
  vape:Clean(function() effects:Destroy() end)
  local NightmareEmote
  NightmareEmote = vape.Categories.World:CreateModule({
@@ -59227,7 +59388,6 @@ run(function()
   end
  })
 end)
-
 
 --@aether-file World/Schematica.lua
 run(function()
@@ -65454,7 +65614,6 @@ run(function()
 		Tooltip = "Only attacks while swinging manually"
 	})
 end)
-
 
 --@aether-file Blatant/KillauraOLD.lua
 run(function()
@@ -73369,21 +73528,32 @@ run(function()
 			attach('first', accessory, hand, offset, side, 'LocalTransparencyModifier')
 			return
 		end
+		local anchor, basis, shape = handle, CFrame.identity, handle
+		local hand = viewmodel:FindFirstChild('RightHand')
+		local handGrip = hand and hand:FindFirstChild('RightGripAttachment')
+		local items = replicatedStorage:FindFirstChild('Items')
+		local original = items and items:FindFirstChild(accessory.Name)
+		local originalHandle = original and original:FindFirstChild('Handle')
+		local originalGrip = originalHandle and originalHandle:FindFirstChild('RightGripAttachment')
+		if handGrip and originalGrip then
+			anchor, shape, grip = hand, originalHandle, originalGrip
+			basis = handGrip.CFrame * originalGrip.CFrame:Inverse()
+		end
 		local a, b = Vector3.new(0, 1, 1).Unit, Vector3.new(0, 1, -1).Unit
 		local turn = grip.CFrame - grip.CFrame.Position
 		local hand = viewmodel:FindFirstChild('RightHand')
 		local nudge = CFrame.identity
 		if hand then
-			local rest = REST * hand.CFrame:ToObjectSpace(handle.CFrame)
+			local rest = REST * hand.CFrame:ToObjectSpace(anchor.CFrame * basis)
 			nudge = CFrame.new(rest:VectorToObjectSpace(Vector3.xAxis) * 0.8)
 		end
 		if HANDHELD[accessory.Name:match('([^_]+)$')] then
-			local size = handle.Size
+			local size = shape.Size
 			local side = math.floor(math.max(size.X, size.Y, size.Z) / 1.35 * 100 + 0.5) / 100
-			attach('first', accessory, handle, nudge * turn * CFrame.fromMatrix(Vector3.zero, a, b), side, 'LocalTransparencyModifier')
+			attach('first', accessory, anchor, basis * nudge * turn * CFrame.fromMatrix(Vector3.zero, a, b), side, 'LocalTransparencyModifier')
 		else
 			local side = 2.1
-			attach('first', accessory, handle, nudge * grip.CFrame * CFrame.fromMatrix((a + b) * 0.25 * side, a, b), side, 'LocalTransparencyModifier')
+			attach('first', accessory, anchor, basis * nudge * grip.CFrame * CFrame.fromMatrix((a + b) * 0.25 * side, a, b), side, 'LocalTransparencyModifier')
 		end
 	end
 
@@ -73398,8 +73568,11 @@ run(function()
 		if not (grip and accessory.Parent == character) then return end
 		local side = HANDHELD[accessory.Name:match('([^_]+)$')] and 2.6 or 1.7
 		local a, b = Vector3.new(0, 1, 1).Unit, Vector3.new(0, 1, -1).Unit
-		local frame = grip.CFrame * CFrame.fromMatrix((a + b) * 0.25 * side, a, b)
-		attach('third', accessory, handle, frame, side, 'Transparency')
+		local hand = character:FindFirstChild('RightHand')
+		local handGrip = hand and hand:FindFirstChild('RightGripAttachment')
+		local anchor = handGrip and hand or handle
+		local frame = (handGrip or grip).CFrame * CFrame.fromMatrix((a + b) * 0.25 * side, a, b)
+		attach('third', accessory, anchor, frame, side, 'Transparency')
 	end
 
 	local function watchViewmodel(viewmodel)

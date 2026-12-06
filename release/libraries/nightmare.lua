@@ -1,5 +1,5 @@
 -- Each Meow client renders VFX for the replicated Nightmare animation.
-return function(players, storage, runService, tweenService)
+return function(players, storage, runService, tweenService, emoteAudio)
  local api = {}
  local active, watchers = {}, {}
  local frameConnection
@@ -11,6 +11,7 @@ return function(players, storage, runService, tweenService)
   if not state then return end
   active[character] = nil
   disconnect(state.stopped)
+  if state.stopAudio then state.stopAudio() end
   for _, tween in state.tweens do tween:Cancel() end
   state.asset:Destroy()
   if not next(active) then disconnect(frameConnection) frameConnection = nil end
@@ -59,6 +60,9 @@ return function(players, storage, runService, tweenService)
    end
   end
   active[character] = state
+  local player = character == players.LocalPlayer.Character and players.LocalPlayer
+   or (players.GetPlayerFromCharacter and players:GetPlayerFromCharacter(character))
+  if emoteAudio and player then state.stopAudio = emoteAudio:Start(player, 'nightmare_1') end
   state.stopped = track.Stopped:Connect(function()
    if active[character] == state then remove(character, true) end
   end)

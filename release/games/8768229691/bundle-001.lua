@@ -220,6 +220,90 @@ local function equip(item)
 		fireRemote('updateActiveItem', name)
 	end
 end
+--@meow-powerup-consume-start
+-- Serialize manual and automatic power-up use without changing the selected hotbar slot.
+do
+    local api = {History = {}}
+    local cooldowns = {}
+    local function available(name)
+        local item = getItem(name)
+        local meta = item and skywars.ItemMeta[item.Type]
+        if not item or (tonumber(item.Quantity) or 1) <= 0 or not (meta and meta.PowerUp) then
+            return nil, 'unavailable'
+        end
+        local active = skywars.Store:getState().PowerUps
+        local kind = meta.PowerUp.Type
+        if active and active[kind] then return nil, 'effect active' end
+        if tostring(kind):lower():find('shield', 1, true) and (tonumber(lplr:GetAttribute('Shield')) or 0) > 0 then
+            return nil, 'shield active'
+        end
+        local controller = skywars.CooldownController
+        if controller and controller:isOnCooldown(name) then return nil, 'cooldown' end
+        if (cooldowns[name] or 0) > tick() then return nil, 'retry cooldown' end
+        return item, meta
+    end
+    api.Ready = function(name)
+        local ok, item, meta = pcall(available, name)
+        return ok and item ~= nil, ok and meta or tostring(item)
+    end
+    api.Use = function(name, source, owner)
+        if not entitylib.isAlive or not lplr.Character then return false, 'not alive' end
+        if store.consumeSession and (store.consumeSession.Phase == 'consuming' or store.consumeSession.Until > tick()) then return false, 'busy' end
+        local ok, item, meta = pcall(available, name)
+        if not ok or not item then return false, ok and meta or tostring(item) end
+        local session = {
+            Item = name, Source = source, Before = tonumber(item.Quantity),
+            Character = lplr.Character, Began = tick(), Until = tick() + 2,
+            Phase = 'consuming', Outcome = 'pending'
+        }
+        store.consumeSession = session
+        cooldowns[name] = tick() + 0.5
+        table.insert(api.History, session)
+        if #api.History > 12 then table.remove(api.History, 1) end
+        task.spawn(function()
+            local selected = false
+            local succeeded, failure = pcall(function()
+                if lplr.Character ~= session.Character or not entitylib.isAlive or (owner and not owner.Enabled) then
+                    session.Outcome = 'cancelled'
+                    return
+                end
+                if not fireRemote('updateActiveItem', name) then error('Equip remote unavailable') end
+                selected = true
+                if not fireRemote('usePowerUp') then error('Power-up remote unavailable') end
+                -- Restore the current client selection after dispatch; never move the hotbar.
+                equip(nil)
+                selected = false
+                local deadline = tick() + 1.25
+                repeat
+                    local current = getItem(name)
+                    local after = current and tonumber(current.Quantity)
+                    local active = skywars.Store:getState().PowerUps
+                    if not current or (session.Before and after and after < session.Before)
+                        or (active and active[meta.PowerUp.Type]) then
+                        session.After, session.Outcome = after or 0, 'confirmed'
+                        return
+                    end
+                    if lplr.Character ~= session.Character then session.Outcome = 'character changed'; return end
+                    task.wait(0.05)
+                until tick() >= deadline
+                session.Outcome = 'unconfirmed'
+                cooldowns[name] = tick() + 3
+            end)
+            if selected then pcall(equip, nil) end
+            if not succeeded then
+                session.Outcome, session.Error = 'error', tostring(failure)
+                cooldowns[name] = tick() + 3
+            end
+            session.Phase, session.Finished, session.Until = 'finished', tick(), tick() + 0.25
+            if store.consumeSession == session then store.consumeSession = nil end
+        end)
+        return true, session
+    end
+    store.powerUpConsume = api
+end
+
+--@meow-powerup-consume-end
+
 local function voidFloor()
 	if (store.floorAt or 0) > tick() then return store.floor end
 	if store.lowDirty then
@@ -3721,29 +3805,61 @@ end)
 
 --@aether-file Inventory/AutoConsume.lua
 run(function()
-	local AutoConsume
-
-	local function consumeCheck()
-		if (lplr:GetAttribute('Shield') or 0) <= 0 and getItem('Shield') then
-			fireRemote('updateActiveItem', 'Shield')
-			fireRemote('usePowerUp')
-			equip(nil)
-		end
-	end
-
-	AutoConsume = vape.Categories.Inventory:CreateModule({
-		Name = 'AutoConsume',
-		Function = function(callback)
-			if callback then
-				AutoConsume:Clean(vapeEvents.InventoryAmountChanged.Event:Connect(consumeCheck))
-				AutoConsume:Clean(lplr:GetAttributeChangedSignal('Shield'):Connect(consumeCheck))
-				consumeCheck()
-			end
-		end,
-		Tooltip = 'Uses shield potions for you'
-	})
+    local AutoConsume, Consume, Health, Items, Delay
+    local function classOf(name, meta)
+        local kind = (tostring(name)..' '..tostring(meta.PowerUp.Type)):lower()
+        if kind:find('shield', 1, true) then return 'Shield potions' end
+        if kind:find('heal', 1, true) or kind:find('regen', 1, true) then return 'Health items' end
+        if kind:find('speed', 1, true) or kind:find('adrenaline', 1, true) then return 'Speed boosts' end
+        return 'Other power-ups'
+    end
+    local function healthPercent()
+        local health = tonumber(lplr:GetAttribute('Health')) or 100
+        local max = tonumber(lplr:GetAttribute('MaxHealth')) or 100
+        return max > 0 and health / max * 100 or 100
+    end
+    local function consumeCheck()
+        if not AutoConsume.Enabled or not entitylib.isAlive or not lplr.Character then return end
+        if store.consumeSession and (store.consumeSession.Phase == 'consuming' or store.consumeSession.Until > tick()) then return end
+        local choices = {}
+        for _, item in store.inventory do
+            local meta = skywars.ItemMeta[item.Type]
+            if not (meta and meta.PowerUp) then continue end
+            local class = classOf(item.Type, meta)
+            local selected = Consume:Has(class) or table.find(Items.ListEnabled, item.Type)
+            if not selected or (class == 'Health items' and healthPercent() > Health.Value) then continue end
+            if store.powerUpConsume.Ready(item.Type) then
+                table.insert(choices, {Name = item.Type, Priority = class == 'Health items' and 1 or class == 'Shield potions' and 2 or 3})
+            end
+        end
+        table.sort(choices, function(a, b) return a.Priority < b.Priority end)
+        if choices[1] then store.powerUpConsume.Use(choices[1].Name, 'AutoConsume', AutoConsume) end
+    end
+    AutoConsume = vape.Categories.Inventory:CreateModule({
+        Name = 'AutoConsume',
+        Function = function(enabled)
+            if enabled then
+                AutoConsume:Clean(vapeEvents.InventoryAmountChanged.Event:Connect(consumeCheck))
+                for _, attribute in {'Shield', 'Health', 'MaxHealth'} do
+                    AutoConsume:Clean(lplr:GetAttributeChangedSignal(attribute):Connect(consumeCheck))
+                end
+                AutoConsume:Clean(task.spawn(function()
+                    repeat consumeCheck(); task.wait(Delay.Value) until not AutoConsume.Enabled
+                end))
+            end
+        end,
+        Tooltip = 'Automatically uses owned SkyWars power-ups without changing the selected hotbar slot. Respects active effects and server cooldowns.'
+    })
+    AutoConsume.ConsumeHistory = store.powerUpConsume.History
+    AutoConsume.CheckConsume = consumeCheck
+    Consume = AutoConsume:CreateMultiDropdown({
+        Name = 'Consume', List = {'Health items', 'Shield potions', 'Speed boosts', 'Other power-ups'},
+        Default = {'Health items', 'Shield potions', 'Speed boosts'}
+    })
+    Health = AutoConsume:CreateSlider({Name = 'Health', Min = 1, Max = 100, Default = 80, Suffix = '%'})
+    Items = AutoConsume:CreateTextList({Name = 'Items', Default = {}, Tooltip = 'Additional SkyWars power-up item IDs to use automatically'})
+    Delay = AutoConsume:CreateSlider({Name = 'Delay', Min = 0.1, Max = 5, Default = 0.25, Decimal = 100, Suffix = ' seconds'})
 end)
-
 
 --@aether-file Legit/ComboCounter.lua
 run(function()
@@ -6103,3 +6219,83 @@ run(function()
 	})
 end)
 
+--@aether-file Inventory/FastConsume.lua
+run(function()
+    local FastConsume, HoldTime
+    local current, controller, originalUse, useHook
+    local function heldPowerUp()
+        local name = heldName()
+        local meta = name and skywars.ItemMeta[name]
+        return meta and meta.PowerUp and name or nil
+    end
+    local function cancel()
+        if current then current.Cancelled = true; current = nil end
+    end
+    local function commit(session)
+        if current ~= session or session.Cancelled or not FastConsume.Enabled then return end
+        if lplr.Character ~= session.Character or heldPowerUp() ~= session.Item then cancel(); return end
+        current = nil
+        store.powerUpConsume.Use(session.Item, 'FastConsume', FastConsume)
+    end
+    local function begin(name)
+        name = name or heldPowerUp()
+        if not FastConsume.Enabled or not name or current then return false end
+        if not store.powerUpConsume.Ready(name) then return false end
+        if store.consumeSession and (store.consumeSession.Phase == 'consuming' or store.consumeSession.Until > tick()) then return false end
+        local session = {Item = name, Character = lplr.Character, Began = tick(), Hold = HoldTime.Value}
+        current = session
+        if session.Hold == 0 then commit(session)
+        else FastConsume:Clean(task.delay(session.Hold, function() commit(session) end)) end
+        return true
+    end
+    local function release()
+        if not current then return end
+        if tick() - current.Began >= current.Hold then commit(current) else cancel() end
+    end
+    local function trigger(input)
+        return input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2
+    end
+    FastConsume = vape.Categories.Inventory:CreateModule({
+        Name = 'FastConsume',
+        Function = function(enabled)
+            if enabled then
+                controller = skywars.PowerUpController
+                if not controller or type(controller.usePowerUp) ~= 'function' then
+                    notif('FastConsume', 'The SkyWars power-up controller is unavailable.', 5, 'warning')
+                    FastConsume:Toggle()
+                    return
+                end
+                originalUse = controller.usePowerUp
+                local previousUse = originalUse
+                useHook = function(self, ...)
+                    if FastConsume.Enabled and heldPowerUp() then
+                        if not inputService:GetFocusedTextBox() then begin() end
+                        return
+                    end
+                    return previousUse(self, ...)
+                end
+                controller.usePowerUp = useHook
+                FastConsume:Clean(inputService.InputBegan:Connect(function(input, processed)
+                    if not processed and trigger(input) and not inputService:GetFocusedTextBox() then begin() end
+                end))
+                FastConsume:Clean(inputService.InputEnded:Connect(function(input)
+                    if trigger(input) or input.UserInputType == Enum.UserInputType.Touch then release() end
+                end))
+                FastConsume:Clean(vapeEvents.InventoryAmountChanged.Event:Connect(function()
+                    if current and heldPowerUp() ~= current.Item then cancel() end
+                end))
+                FastConsume:Clean(lplr.CharacterAdded:Connect(cancel))
+            else
+                cancel()
+                if controller and controller.usePowerUp == useHook then controller.usePowerUp = originalUse end
+                useHook, originalUse, controller = nil, nil, nil
+            end
+        end,
+        Tooltip = 'Click once to use a SkyWars power-up without changing the selected slot. Hold time controls the activation press; server cooldowns still apply.'
+    })
+    FastConsume.BeginConsume, FastConsume.ReleaseConsume = begin, release
+    HoldTime = FastConsume:CreateSlider({
+        Name = 'Hold time', Min = 0, Max = 5, Default = 0, Decimal = 10, Suffix = ' seconds',
+        Tooltip = '0 uses one click. Release before a longer hold finishes to cancel.'
+    })
+end)

@@ -2101,7 +2101,12 @@ end)
 
 --@aether-file World/NightmareEmote.lua
 run(function()
- local effects = loadstring(readfile('MeowClient/libraries/nightmare.lua'))()(playersService, game:GetService('ReplicatedStorage'), runService, tweenService)
+ if not vape.Libraries.emoteaudio then
+  vape.Libraries.emoteaudio = loadstring(readfile('MeowClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
+  vape:Clean(function() vape.Libraries.emoteaudio:Destroy() end)
+ end
+ local emoteAudio = vape.Libraries.emoteaudio
+ local effects = loadstring(readfile('MeowClient/libraries/nightmare.lua'))()(playersService, game:GetService('ReplicatedStorage'), runService, tweenService, emoteAudio)
  vape:Clean(function() effects:Destroy() end)
  local NightmareEmote
  NightmareEmote = vape.Categories.World:CreateModule({
@@ -2122,7 +2127,6 @@ run(function()
   end
  })
 end)
-
 
 --@aether-file Render/ProfileSpoof.lua
 run(function()
@@ -3504,6 +3508,11 @@ end)
 
 --@aether-file Utility/EmoteWheelEditor.lua
 run(function()
+ if not vape.Libraries.emoteaudio then
+  vape.Libraries.emoteaudio = loadstring(readfile('MeowClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
+  vape:Clean(function() vape.Libraries.emoteaudio:Destroy() end)
+ end
+ local emoteAudio = vape.Libraries.emoteaudio
 	local EmoteWheelEditor
 	local SLOTS = 8
 	local Slots, Ids = {}, {}
@@ -3520,7 +3529,8 @@ run(function()
 		return a < b
 	end)
 	local holds = {}
-	local Track, Moved
+	local Track, Moved, Stopped, Died, Removing, StopAudio
+	local NativeStopAudio
 	local oldEmote, ownEmote
 
 	local function hold(slot, value)
@@ -3552,6 +3562,10 @@ run(function()
 	end
 
 	local function stopTrack()
+		if Died then Died:Disconnect() Died = nil end
+		if Removing then Removing:Disconnect() Removing = nil end
+		if StopAudio then StopAudio() StopAudio = nil end
+		if Stopped then Stopped:Disconnect() Stopped = nil end
 		if Moved then
 			Moved:Disconnect()
 			Moved = nil
@@ -3572,7 +3586,7 @@ run(function()
 		end
 	end
 
-	local function playCustom(id)
+	local function playCustom(id, kind)
 		stopTrack()
 		local humanoid = lplr.Character and lplr.Character:FindFirstChildWhichIsA('Humanoid')
 		local animator = humanoid and humanoid:FindFirstChildWhichIsA('Animator')
@@ -3586,7 +3600,11 @@ run(function()
 			return
 		end
 		Track = track
+		Stopped = track.Stopped:Connect(stopTrack)
+		Died = humanoid.Died:Connect(stopTrack)
+		Removing = lplr.CharacterRemoving:Connect(stopTrack)
 		track:Play()
+		StopAudio = emoteAudio:Start(lplr, kind)
 		Moved = humanoid:GetPropertyChangedSignal('MoveDirection'):Connect(function()
 			if humanoid.MoveDirection.Magnitude > 0 then
 				stopTrack()
@@ -3612,9 +3630,12 @@ run(function()
 			if not EmoteWheelEditor.Enabled then
 				return old(self, kind, ...)
 			end
+			stopTrack()
 			local custom = customFor(kind)
 			if custom then
-				playCustom(custom)
+				local maid = self.emoteMaids and self.emoteMaids[lplr.UserId]
+				if maid then maid:DoCleaning() end
+				playCustom(custom, kind)
 				return
 			end
 			local client = bedwars.Client
@@ -3638,6 +3659,7 @@ run(function()
 				end
 				return proxy
 			end
+			local previousMaid = self.emoteMaids and self.emoteMaids[lplr.UserId]
 			local result = table.pack(pcall(old, self, kind, ...))
 			if hadGet then
 				client.Get = hadGet
@@ -3647,12 +3669,20 @@ run(function()
 			if result[1] then
 				local char = lplr.Character
 				local maid = type(self.emoteMaids) == 'table' and self.emoteMaids[lplr.UserId]
-				if char and type(maid) == 'table' and maid.GiveTask and char:GetAttribute('PlayingEmote') ~= kind then
+				if char and type(maid) == 'table' and maid ~= previousMaid and maid.GiveTask and char:GetAttribute('PlayingEmote') ~= kind then
 					char:SetAttribute('PlayingEmote', kind)
 					maid:GiveTask(function()
 						if char:GetAttribute('PlayingEmote') == kind then
 							char:SetAttribute('PlayingEmote', nil)
 						end
+					end)
+				end
+				if char and type(maid) == 'table' and maid ~= previousMaid and maid.GiveTask then
+					local stopAudio = emoteAudio:Start(lplr, kind)
+					NativeStopAudio = stopAudio
+					maid:GiveTask(function()
+						stopAudio()
+						if NativeStopAudio == stopAudio then NativeStopAudio = nil end
 					end)
 				end
 				return table.unpack(result, 2, result.n)
@@ -3677,6 +3707,7 @@ run(function()
 			else
 				unhook()
 				stopTrack()
+				if NativeStopAudio then NativeStopAudio() NativeStopAudio = nil end
 				for slot = 1, SLOTS do
 					hold(slot, nil)
 				end
@@ -3703,7 +3734,6 @@ run(function()
 		})
 	end
 end)
-
 
 --@aether-file Utility/AutoQueue.lua
 run(function()
@@ -3844,4 +3874,5 @@ run(function()
         end
     end)
 end)
+
 

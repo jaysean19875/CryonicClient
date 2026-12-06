@@ -436,56 +436,61 @@ local function addCloseButton(parent, mini, offset)
 	return close
 end
 
-local function addDragHandler(gui, window, snap)
-	if snap then vape.SnapTargets[gui] = true end
-	gui.InputBegan:Connect(function(input)
-		if window and not window.Visible then return end
-
-		if
-			(input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch)
-			and (input.Position.Y - gui.AbsolutePosition.Y < 40 or window)
-		then
-			local dragPosition = Vector2.new(
-				gui.AbsolutePosition.X - input.Position.X,
-				gui.AbsolutePosition.Y - input.Position.Y + guiService:GetGuiInset().Y
-			) / scale.Scale
-
-			local snapping = snap and vape.GridSnap and vape.GridSnap.Enabled
-			if snapping then vape:ShowSnapGrid(true) end
-			local releaseConnection
-			local moveConnection = inputService.InputChanged:Connect(function(newInput)
-				if newInput.UserInputType == (input.UserInputType == Enum.UserInputType.MouseButton1 and Enum.UserInputType.MouseMovement or Enum.UserInputType.Touch) then
-					local position = newInput.Position
-					if not snapping and inputService:IsKeyDown(Enum.KeyCode.LeftShift) then
-						dragPosition = (dragPosition // 3) * 3
-						position = (position // 3) * 3
-					end
-
-					local x, y = (position.X / scale.Scale) + dragPosition.X, (position.Y / scale.Scale) + dragPosition.Y
-					if snapping then x, y = hudgrid.Position(x, y, vape.GridSize and vape.GridSize.Value or 8) end
-					gui.Position = UDim2.fromOffset(x, y)
-				end
-			end)
-
-			local destroyConnection, focusConnection
-			local stopped = false
-			local function stop()
-				if stopped then return end
-				stopped = true
-				moveConnection:Disconnect()
-				if releaseConnection then releaseConnection:Disconnect() end
-				if destroyConnection then destroyConnection:Disconnect() end
-				if focusConnection then focusConnection:Disconnect() end
-				if snapping then vape:ShowSnapGrid(false) end
-				if vape.ScheduleSave then vape:ScheduleSave() end
-			end
-			destroyConnection = gui.Destroying:Once(stop)
-			if inputService.WindowFocusReleased then focusConnection = inputService.WindowFocusReleased:Connect(stop) end
-			releaseConnection = input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then stop() end
-			end)
-		end
-	end)
+local dragStates = setmetatable({}, {__mode = 'k'})
+local function addDragHandler(gui, window, snap, handle)
+    local surface = handle or gui
+    local state = dragStates[gui] or {Moved = false, Dragging = false}
+    dragStates[gui] = state
+    if snap then vape.SnapTargets[gui] = true end
+    surface.InputBegan:Connect(function(input)
+        if state.Dragging then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+        state.Moved = false
+        if window and not window.Visible then return end
+        if not window and input.Position.Y - gui.AbsolutePosition.Y >= 40 then return end
+        state.Dragging = true
+        local start = input.Position
+        local dragPosition = Vector2.new(
+            gui.AbsolutePosition.X - input.Position.X,
+            gui.AbsolutePosition.Y - input.Position.Y + guiService:GetGuiInset().Y
+        ) / scale.Scale
+        local snapping = snap and vape.GridSnap and vape.GridSnap.Enabled
+        if snapping then vape:ShowSnapGrid(true) end
+        local releaseConnection, destroyConnection, surfaceConnection, focusConnection
+        local moveConnection = inputService.InputChanged:Connect(function(newInput)
+            local expected = input.UserInputType == Enum.UserInputType.MouseButton1 and Enum.UserInputType.MouseMovement or Enum.UserInputType.Touch
+            if newInput.UserInputType ~= expected or (expected == Enum.UserInputType.Touch and newInput ~= input) then return end
+            local position = newInput.Position
+            if (position - start).Magnitude > 3 then state.Moved = true end
+            if not snapping and inputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+                dragPosition = (dragPosition // 3) * 3
+                position = (position // 3) * 3
+            end
+            local x, y = position.X / scale.Scale + dragPosition.X, position.Y / scale.Scale + dragPosition.Y
+            if snapping then x, y = hudgrid.Position(x, y, vape.GridSize and vape.GridSize.Value or 8) end
+            gui.Position = UDim2.fromOffset(x, y)
+        end)
+        local stopped = false
+        local function stop()
+            if stopped then return end
+            stopped = true
+            state.Dragging = false
+            moveConnection:Disconnect()
+            if releaseConnection then releaseConnection:Disconnect() end
+            if destroyConnection then destroyConnection:Disconnect() end
+            if surfaceConnection then surfaceConnection:Disconnect() end
+            if focusConnection then focusConnection:Disconnect() end
+            if snapping then vape:ShowSnapGrid(false) end
+            if vape.ScheduleSave then vape:ScheduleSave() end
+        end
+        destroyConnection = gui.Destroying:Once(stop)
+        if surface ~= gui then surfaceConnection = surface.Destroying:Once(stop) end
+        if inputService.WindowFocusReleased then focusConnection = inputService.WindowFocusReleased:Connect(stop) end
+        releaseConnection = input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then stop() end
+        end)
+    end)
+    return state
 end
 
 local function addMaid(object)
@@ -4777,6 +4782,8 @@ components = {
 		props.Function = props.Function or function() end
 		local dropdownchildren
 		local filterEntries
+		local scrollResults
+		local scrollPosition = Vector2.zero
 		
 		function component:Change(list)
 			props.List = list or {}
@@ -4803,6 +4810,10 @@ components = {
 			title.Text = '         '..props.Name..' - '..self.Value
 		
 			if dropdownchildren then
+				if props.RememberScroll and scrollResults and self.SearchBox and self.SearchBox.Text == '' then
+					scrollPosition = scrollResults.CanvasPosition
+				end
+				scrollResults = nil
 				arrow.Rotation = 90
 				dropdownchildren:Destroy()
 				dropdownchildren = nil
@@ -4835,7 +4846,7 @@ components = {
 					search.Position = UDim2.fromOffset(8, 0)
 					search.Size = UDim2.new(1, -16, 0, 28)
 					search.Text = ''
-					search.PlaceholderText = 'Search emotes'
+					search.PlaceholderText = props.SearchPlaceholder or 'Search emotes'
 					search.TextColor3 = uipallet.Text
 					search.PlaceholderColor3 = color.Dark(uipallet.Text, 0.3)
 					search.TextSize = 13
@@ -4851,7 +4862,8 @@ components = {
 					results.ScrollingDirection = Enum.ScrollingDirection.Y
 					results.Parent = dropdownchildren
 					entriesParent = results
-					filterEntries = function()
+					scrollResults = results
+					filterEntries = function(reopening)
 						local query = search.Text:lower()
 						local count = 0
 						for _, entry in entries do
@@ -4867,6 +4879,12 @@ components = {
 						results.CanvasPosition = Vector2.zero
 						dropdownchildren.Size = UDim2.new(1, 0, 0, 28 + height)
 						dropdown.Size = UDim2.new(1, 0, 0, 71 + height)
+						if props.RememberScroll and reopening == true then
+							local position = Vector2.new(0, math.clamp(scrollPosition.Y, 0, math.max(count * 26 - height, 0)))
+							task.defer(function()
+								if scrollResults == results then results.CanvasPosition = position end
+							end)
+						end
 					end
 					search:GetPropertyChangedSignal('Text'):Connect(filterEntries)
 				end
@@ -4905,7 +4923,7 @@ components = {
 		
 					index += 1
 				end
-				if filterEntries then filterEntries() end
+				if filterEntries then filterEntries(true) end
 			else
 				component:SetValue(component.Value, true)
 			end
@@ -6407,6 +6425,8 @@ components = {
 		settingspane.AutoButtonColor = false
 		settingspane.Text = ''
 		settingspane.Parent = shadow
+		local popupDrag = addDragHandler(api.Window, nil, false, shadow)
+		addDragHandler(api.Window, nil, false, settingspane)
 		local settingstitle = Instance.new('TextLabel')
 		settingstitle.Name = 'Title'
 		settingstitle.Size = UDim2.new(1, -36, 0, 20)
@@ -6606,6 +6626,7 @@ components = {
 		end)
 		
 		shadow.MouseButton1Click:Connect(function()
+			if popupDrag and popupDrag.Moved then return end
 			tween:Tween(shadow, uipallet.Tween, {
 				BackgroundTransparency = 1
 			})
@@ -6698,6 +6719,8 @@ components = {
 		pane.Position = UDim2.new(1, -220, 0, 0)
 		pane.Text = ''
 		pane.Parent = shadow
+		local popupDrag = addDragHandler(api.Window, nil, false, shadow)
+		addDragHandler(api.Window, nil, false, pane)
 		addCorner(pane)
 		local heading = Instance.new('TextLabel')
 		heading.BackgroundTransparency = 1
@@ -6734,6 +6757,23 @@ components = {
 		end
 		vape:Clean(module.Children:GetPropertyChangedSignal('Size'):Connect(resize))
 		resize()
+		-- Keep this menu's position in memory for the current GUI session.
+		local scrollPosition = Vector2.zero
+		local restoringScroll = false
+		settings:GetPropertyChangedSignal('CanvasPosition'):Connect(function()
+		 if shadow.Visible and api.Window.Visible and not restoringScroll then scrollPosition = settings.CanvasPosition end
+		end)
+		shadow:GetPropertyChangedSignal('Visible'):Connect(function()
+		 if not shadow.Visible then return end
+		 restoringScroll = true
+		 task.defer(function()
+		  if shadow.Visible and settings.Parent then
+		   settings.CanvasPosition = Vector2.new(0, math.clamp(scrollPosition.Y, 0,
+		    math.max(settings.AbsoluteCanvasSize.Y - settings.AbsoluteWindowSize.Y, 0)))
+		  end
+		  restoringScroll = false
+		 end)
+		end)
 		function component:Color(hue, sat, val)
 			title.TextColor3 = module.Enabled and color.Light(uipallet.Text, 0.2) or color.Dark(uipallet.Text, 0.31)
 			button.BackgroundColor3 = color.Light(uipallet.Main, module.Enabled and 0.05 or 0.02)
@@ -6766,7 +6806,7 @@ components = {
 		button.MouseButton2Click:Connect(function() component:OpenSettings() end)
 		dots.MouseButton1Click:Connect(function() component:OpenSettings() end)
 		back.MouseButton1Click:Connect(function() shadow.Visible = false end)
-		shadow.MouseButton1Click:Connect(function() shadow.Visible = false end)
+		shadow.MouseButton1Click:Connect(function() if not popupDrag or not popupDrag.Moved then shadow.Visible = false end end)
 		vape:Clean(module.Object:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 			component:Color(vape.GUIColor.Hue, vape.GUIColor.Sat, vape.GUIColor.Value)
 		end))
@@ -8594,7 +8634,7 @@ components = {
 				if not silent then
 					local ok, err = pcall(self.Function, value)
 					if not ok and shared.VapeDeveloper then
-						mainapi:CreateNotification('MeowClient', 'gui error: '..tostring(err), 15, 'warning')
+						mainapi:CreateNotification('AetherV2', 'gui error: '..tostring(err), 15, 'warning')
 					end
 				end
 			end

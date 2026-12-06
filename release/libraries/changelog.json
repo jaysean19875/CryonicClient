@@ -2,6 +2,58 @@
   "version": 1,
   "entries": [
     {
+      "title": "BedWars · Fly timer and emote audio",
+      "date": "2026-12-06",
+      "items": [
+        "Restored the Fly countdown text and full-to-empty two-second bar in the active packaged module.",
+        "Emote Wheel Editor and Nightmare Emote now play native emote audio and stop it when the emote ends or is interrupted."
+      ]
+    },
+    {
+      "title": "BedWars · Consume and screen effect fixes",
+      "date": "2026-12-06",
+      "items": [
+        "Corrected the packaged FastConsume module to include one-click activation, Hold time and background consumption.",
+        "Corrected the packaged AntiEffect module to include Frozen and Static controls and clear existing screen overlays when enabled."
+      ]
+    },
+    {
+      "title": "Client · Legit window dragging",
+      "date": "2026-12-06",
+      "items": [
+        "The Legit window can be dragged from its header while a module settings popup is open.",
+        "Dragging keeps the popup open and leaves its setting controls usable."
+      ]
+    },
+    {
+      "title": "SkyWars · FastConsume & AutoConsume",
+      "date": "2026-12-05",
+      "items": [
+        "Added FastConsume with one-click activation and a configurable Hold time using SkyWars power-up APIs.",
+        "Expanded AutoConsume with health thresholds, shield/speed selections and a custom power-up item list.",
+        "Shared consumption checks prevent overlapping requests and respect active effects, empty stacks and cooldowns. The selected hotbar slot stays unchanged."
+      ]
+    },
+    {
+      "title": "BedWars · ProjectileAura tracers",
+      "date": "2026-12-05",
+      "items": [
+        "Added a Projectile Aura toggle under ProjectileTracers to show Aura shots with the existing colour, material, thickness, curve, opacity, lifetime and fade settings.",
+        "Aura trails follow the actual launch origin, velocity and gravity, and stop at the projectile flight lifetime.",
+        "Prevented duplicate trails and kept rapid Aura shots separate from manual-shot tracer tracking.",
+        "Fixed Aura tracer launch timing and used shot IDs across events so visual trails do not wait for the request to finish or lose shared duplicate state."
+      ]
+    },
+    {
+      "title": "BedWars · Fly timer",
+      "date": "2026-12-05",
+      "items": [
+        "Restored the Fly countdown text above the bar in the published client.",
+        "Restored the bar draining from full to empty over two seconds.",
+        "The timer UI remains visible when Fly is active, subject to Show UI and Air Only settings."
+      ]
+    },
+    {
       "title": "Client · Startup downloads",
       "date": "2026-12-05",
       "items": [
