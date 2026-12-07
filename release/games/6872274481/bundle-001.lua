@@ -31883,6 +31883,7 @@ run(function()
 	local Range
 	local AuraTarget
 	local attempted = setmetatable({}, {__mode = 'k'})
+	local ExecuteCooldown = 0.15
 
 	AutoHannah = kits:CreateModule({
 		Name = 'AutoHannah',
@@ -31890,21 +31891,28 @@ run(function()
 			if callback then
 				repeat
 					if entitylib.isAlive and store.equippedKit == 'hannah' and not bedwars.StatusEffectUtil:isActive(lplr.Character, 'grounded') and not bedwars.StatusEffectUtil:isActive(lplr.Character, 'frosted') then
-						-- The execute prompt is registered with CollectionService on the icon
-						-- instance, not as an Instance tag on the character model, so
-						-- Character:HasTag never matched and this module never fired.
+						-- The execute prompt is registered with CollectionService on the
+						-- character, not as an Instance tag, so Character:HasTag never
+						-- matched. Read the tagged instance directly, as the game does.
 						local best, bestDistance = nil, math.huge
 						for _, v in game:GetService('CollectionService'):GetTagged('HannahExecuteInteraction') do
 							if not v or not v.Parent then continue end
-							local part = not v:IsA('Model') and v or (v.PrimaryPart or v:FindFirstChildWhichIsA('BasePart', true))
+							local part = v:IsA('BasePart') and v or (v.PrimaryPart or v:FindFirstChildWhichIsA('BasePart', true))
 							if not part or not part.Parent then continue end
 							local distance = (part.Position - entitylib.character.RootPart.Position).Magnitude
 							if distance > Range.Value then continue end
 							if AuraTarget.Enabled then
-								local victim = part:FindFirstAncestorOfClass('Model')
-								if not victim or (targetinfo.Targets[victim] or 0) <= tick() then continue end
+								-- TargetInfo is keyed by entity table, never by the Model instance.
+								local seen = false
+								for ent, stamp in targetinfo.Targets do
+									if stamp > tick() and ent.Character and (ent.Character == v or ent.Character == part.Parent) then
+										seen = true
+										break
+									end
+								end
+								if not seen then continue end
 							end
-							if attempted[v] and tick() - attempted[v] < 0.3 then continue end
+							if attempted[v] and tick() - attempted[v] < ExecuteCooldown then continue end
 							if distance < bestDistance then
 								best, bestDistance = v, distance
 							end
@@ -31923,7 +31931,8 @@ run(function()
 							end
 						end
 					end
-					task.wait(0.1)
+					-- Prompts decay quickly, so poll at frame rate instead of 10Hz.
+					task.wait()
 				until not AutoHannah.Enabled
 				table.clear(attempted)
 			end
