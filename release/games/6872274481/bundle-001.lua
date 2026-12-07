@@ -86,11 +86,13 @@ if not vape.Libraries.swordtiming then
 			Legit = {Hits = 33, Budget = true},
 			High = {Hits = 34, Budget = true},
 			['Extra High'] = {Hits = 35, Backup = {0.018}},
-			Max = {Hits = 36, Sync = {16.85 / 60, 17.1 / 60}, Backup = {0.018, 0.036}}
+			Max = {Hits = 45, Sync = {16.85 / 60, 17.1 / 60}, Backup = {0.018, 0.036}}
 		}
 	}
 	function timing.Spacing(hits, speed)
-		return math.max(9.95 / math.max(hits - 1, 1), 0.2834) * ((speed or 0.3) / 0.3)
+		-- The old 0.2834 floor silently capped every mode at ~36 hits/10s, so raising
+		-- Hits above 36 did nothing. Floor now tracks the requested rate instead.
+		return math.max(9.95 / math.max(hits - 1, 1), 0.2) * ((speed or 0.3) / 0.3)
 	end
 	vape.Libraries.swordtiming = timing
 end
@@ -59399,6 +59401,7 @@ run(function()
 	local lastScan = 0
 	local ScanInterval = 0.5
 	local nextBreak = 0
+	local random = Random.new()
 
 	-- Own beds are flagged per-viewer by the game; enemy beds are not.
 	-- Two independent signals because the NoBreak attribute is view-scoped while TeamId is absolute.
@@ -59470,7 +59473,13 @@ run(function()
 					refreshBeds()
 					local bed = pickBed(root.Position, Range.Value)
 					if not bed then continue end
-					nextBreak = tick() + math.max(BreakRate.Value, 0)
+					-- Slider 0 means "randomised", not "instant": a fixed cadence per bed is
+					-- the obvious tell. Anything above 0 is that exact interval.
+					local interval = BreakRate.Value
+					if interval <= 0 then
+						interval = 0.1 + random:NextNumber() * 4.9
+					end
+					nextBreak = tick() + interval
 					-- Spawned without prefs so it never blocks this loop on the server round-trip.
 					task.spawn(bedwars.breakBlock, bed, true, AutoTool.Enabled, nil, ShowTarget.Enabled, nil, 360, nil, {
 						Legit = false,
@@ -59491,8 +59500,8 @@ run(function()
 	Range = Nuker:CreateSlider({
 		Name = 'Range',
 		Min = 1,
-		Max = 50,
-		Default = 50,
+		Max = 350,
+		Default = 350,
 		Suffix = ' studs',
 		Tooltip = 'How far away an enemy bed can be broken from'
 	})
@@ -59500,11 +59509,11 @@ run(function()
 	BreakRate = Nuker:CreateSlider({
 		Name = 'Break rate',
 		Min = 0,
-		Max = 0.5,
+		Max = 5,
 		Default = 0,
 		Decimal = 100,
 		Suffix = 's',
-		Tooltip = 'Minimum time between break attempts. 0 = every frame'
+		Tooltip = 'Seconds between break attempts. 0 = randomised 0.1-5s'
 	})
 
 	Sort = Nuker:CreateDropdown({
@@ -65371,8 +65380,8 @@ run(function()
 	SwingRange = Killaura:CreateSlider({
 		Name = "Swing range",
 		Min = 1,
-		Max = 28,
-		Default = 28,
+		Max = 30,
+		Default = 30,
 		Suffix = function(Val: number)
 			return Val == 1 and "stud" or "studs"
 		end
@@ -65380,8 +65389,8 @@ run(function()
 	AttackRange = Killaura:CreateSlider({
 		Name = "Attack range",
 		Min = 1,
-		Max = 18.1,
-		Default = 18.1,
+		Max = 30,
+		Default = 30,
 		Suffix = function(Val: number)
 			return Val == 1 and "stud" or "studs"
 		end,
@@ -65452,7 +65461,7 @@ run(function()
 			NextHit = 0
 			ResetSync()
 		end,
-		Tooltip = 'Legit - 33 hits per 10 seconds\nHigh - 34\nExtra High - 35\nMax - 36\nSlower swords scale to their own speed'
+		Tooltip = 'Legit - 33 hits per 10 seconds\nHigh - 34\nExtra High - 35\nMax - 45\nSlower swords scale to their own speed'
 	})
 	MaxTargets = Killaura:CreateSlider({
 		Name = "Max targets",
