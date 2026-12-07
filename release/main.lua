@@ -528,6 +528,13 @@ local function armMatchHold()
 	if player and player:GetAttribute('PlayerConnected') then return end
 
 	local hold = {Held = true, Claimed = false, Started = os.clock()}
+	-- A __namecall hook sits on EVERY remote in the game, including Killaura's
+	-- attack packets, and each call pays a Lua closure plus tostring(self).
+	-- Leaving it installed after the hold released made combat feel sluggish for
+	-- the rest of the session. Restoring the original metamethod directly is not
+	-- reliable across executors, so this uses the same swappable-handler pattern
+	-- the bundle uses: the hook stays but drops to a single function check.
+	local original
 	function hold.Release()
 		if not hold.Held then return end
 		hold.Held = false
@@ -536,19 +543,27 @@ local function armMatchHold()
 			pcall(function() hold.Remote:FireServer() end)
 			hold.Remote = nil
 		end
+		-- Drop the per-call work. The wrapper remains but immediately forwards.
+		hold.Active = nil
+		-- Keep the real metamethod reference: the wrapper closure below still
+		-- calls it. Restoring it to the game cancels our wrapper; nulling it here
+		-- would leave a dangling call if the restore did not take effect.
+		pcall(function()
+			if original then hookmetamethod(game, '__namecall', original) end
+		end)
 	end
-	local old
+	hold.Active = true
 	local hooked = pcall(function()
-		old = hookmetamethod(game, '__namecall', newcclosure(function(self, ...)
-			if hold.Held and not checkcaller() and getnamecallmethod() == 'FireServer' and tostring(self) == 'PlayerReady' then
+		original = hookmetamethod(game, '__namecall', newcclosure(function(self, ...)
+			if hold.Active and not checkcaller() and getnamecallmethod() == 'FireServer' and tostring(self) == 'PlayerReady' then
 				hold.Remote = self
 				env.dodged = true
 				return
 			end
-			return old(self, ...)
+			return original(self, ...)
 		end))
 	end)
-	if not hooked or not old then return end
+	if not hooked or not original then return end
 	env.matchDodgeHold = hold
 	task.delay(45, function()
 		if not hold.Claimed then hold.Release() end
