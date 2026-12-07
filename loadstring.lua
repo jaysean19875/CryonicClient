@@ -2,7 +2,7 @@ local options = ...
 if type(options) ~= 'table' then options = {} end
 shared.MeowClientCloset = options.Closet == true
 shared.VapeDeveloper = false
-shared.MascotV4SourceUrl = 'https://codeberg.org/Mascot/Meow/raw/branch/main/release/'
+shared.MascotV4SourceUrl = 'https://raw.githubusercontent.com/jaysean19875/Meow/main/release/'
 local base = shared.MascotV4SourceUrl
 local cache = shared.MeowClientBootstrapCache
 local body = cache and cache.Base == base and os.clock() - cache.At < 60 and cache.Body

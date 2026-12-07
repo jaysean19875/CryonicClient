@@ -64970,7 +64970,7 @@ run(function()
 										store.attackReach = (Delta.Magnitude * 100) // 1 / 100
 										store.attackReachUpdate = tick() + 1
 										local Now: number = tick()
-										NextHit = (Now - NextHit >= Spacing) and (Now + Spacing) or (NextHit + Spacing)
+										NextHit = math.max(Now + Spacing, NextHit + Spacing)
 										LastHit = Now
 										if Hit then
 											table.insert(ServerSync.Log, ServerNow)
