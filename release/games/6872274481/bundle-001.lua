@@ -86,13 +86,15 @@ if not vape.Libraries.swordtiming then
 			Legit = {Hits = 33, Budget = true},
 			High = {Hits = 34, Budget = true},
 			['Extra High'] = {Hits = 35, Backup = {0.018}},
-			Max = {Hits = 45, Sync = {16.85 / 60, 17.1 / 60}, Backup = {0.018, 0.036}}
+			Max = {Hits = 100, Sync = {16.85 / 60, 17.1 / 60}, Backup = {0.018, 0.036}}
 		}
 	}
 	function timing.Spacing(hits, speed)
-		-- The old 0.2834 floor silently capped every mode at ~36 hits/10s, so raising
-		-- Hits above 36 did nothing. Floor now tracks the requested rate instead.
-		return math.max(9.95 / math.max(hits - 1, 1), 0.2) * ((speed or 0.3) / 0.3)
+		-- Floor only guards against a zero/negative divisor. Anything higher here
+		-- silently caps the requested rate, which is what made 45 unreachable before.
+		-- No Budget on Max, so Spacing is the only limiter and the server enforces
+		-- its own rate through HitBudget elsewhere.
+		return (9.95 / math.max(hits - 1, 1)) * ((speed or 0.3) / 0.3)
 	end
 	vape.Libraries.swordtiming = timing
 end
@@ -59519,7 +59521,11 @@ run(function()
 						-- break still passes the same range and block-validity checks.
 						-- Arg 5 is `visualise`, not auto-tool; tool swapping is driven by
 						-- prefs.HeldOnly, so opting out has to be expressed there.
-						task.spawn(bedwars.breakBlock, entry.Block, true, true, nil, ShowTarget.Enabled, nil, 360, nil, {
+						-- anim is false on purpose: breakBlock's animation branch sleeps
+						-- 0.3s per call to let the swing finish, which stacks badly when
+						-- several beds break in the same tick. Effects stay on for the
+						-- block-break feedback.
+						task.spawn(bedwars.breakBlock, entry.Block, true, false, nil, ShowTarget.Enabled, nil, 360, nil, {
 							Legit = false,
 							HeldOnly = true,
 							Direct = entry.World,
@@ -65177,13 +65183,13 @@ run(function()
 									end
 									local Remaining: number = Deadline - tick()
 									if Remaining > 0 then
-										-- Sleep the exact remainder, then fall through and fire in this
-										-- same pass. The previous version spun on task.wait() and then
-										-- re-tested the deadline below, so every hit cost an extra
-										-- frame - that was the felt input delay.
-										task.wait(Remaining)
+										-- Do not sleep here. task.wait(Remaining) blocks the whole
+										-- loop - target scanning, entity checks, everything - for the
+										-- full cooldown, which is what made it feel slow. The loop
+										-- already yields once per frame, so just skip this pass and
+										-- fire the moment the deadline has passed.
 										ServerNow = nil
-										if not Killaura.Enabled or Session ~= Current then break end
+										continue
 									end
 									if tick() >= Deadline then
 										local CurrentRoot: BasePart? = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart
