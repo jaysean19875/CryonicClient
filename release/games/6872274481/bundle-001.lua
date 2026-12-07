@@ -61440,6 +61440,11 @@ run(function()
 						result.Options.Timeout = result.Options["Max Wait"]
 					end
 
+					-- Restore settings only. AutoMatchDodge enabled itself on every
+					-- launch because this blob carries Enabled=true, so turning it off
+					-- never survived a reload and a fresh install inherited it. The
+					-- module must start off unless the user turns it on this session.
+					result.Enabled = nil
 					if type(v12.Load) == 'function' then v12:Load(result) end
 				end
 			end

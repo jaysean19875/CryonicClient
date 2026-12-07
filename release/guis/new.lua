@@ -6496,7 +6496,14 @@ components = {
 		function component:Load(data)
 			vape:LoadOptions(self, data.Options)
 		
+			-- AutoMatchDodge must never restore itself from a saved profile. It
+			-- gates match loading behind a hook, so a re-enabled state silently
+			-- holds the player out of games; it was also re-enabling on every
+			-- inject and survived deleting the local cache. Opt-in per session only.
+			local alwaysOff = props.Name == 'AutoMatchDodge'
 			if self.Enabled ~= data.Enabled then
+				if not alwaysOff then self:Toggle() end
+			elseif alwaysOff and self.Enabled then
 				self:Toggle()
 			end
 		
