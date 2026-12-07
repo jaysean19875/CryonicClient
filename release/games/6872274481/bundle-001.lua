@@ -59401,7 +59401,6 @@ run(function()
 	local lastScan = 0
 	local ScanInterval = 0.5
 	local nextBreak = 0
-	local random = Random.new()
 
 	-- Own beds are flagged per-viewer by the game; enemy beds are not.
 	-- Two independent signals because the NoBreak attribute is view-scoped while TeamId is absolute.
@@ -59473,13 +59472,7 @@ run(function()
 					refreshBeds()
 					local bed = pickBed(root.Position, Range.Value)
 					if not bed then continue end
-					-- Slider 0 means "randomised", not "instant": a fixed cadence per bed is
-					-- the obvious tell. Anything above 0 is that exact interval.
-					local interval = BreakRate.Value
-					if interval <= 0 then
-						interval = 0.1 + random:NextNumber() * 4.9
-					end
-					nextBreak = tick() + interval
+					nextBreak = tick() + BreakRate.Value
 					-- Spawned without prefs so it never blocks this loop on the server round-trip.
 					task.spawn(bedwars.breakBlock, bed, true, AutoTool.Enabled, nil, ShowTarget.Enabled, nil, 360, nil, {
 						Legit = false,
@@ -59508,12 +59501,12 @@ run(function()
 
 	BreakRate = Nuker:CreateSlider({
 		Name = 'Break rate',
-		Min = 0,
+		Min = 0.1,
 		Max = 5,
-		Default = 0,
+		Default = 0.1,
 		Decimal = 100,
 		Suffix = 's',
-		Tooltip = 'Seconds between break attempts. 0 = randomised 0.1-5s'
+		Tooltip = 'Seconds between break attempts. 0.1s to 5s'
 	})
 
 	Sort = Nuker:CreateDropdown({
@@ -64523,7 +64516,11 @@ run(function()
 	local SelfLagLow: number = 0.07
 	local SelfLagHigh: number = 0.11
 	local ClaimLag: number = 0.05
-	local ServerReach: number = 3.6
+	-- GetRangeLimit clamps to Reach + ServerReach - RangeMargin, and Reach is the
+	-- game's own sword reach (~15.5). The old 3.6 allowance capped the real hit
+	-- radius near 18.7 studs, so the Attack range slider could not exceed that no
+	-- matter what it was set to. Raised so the full 30-stud slider is reachable.
+	local ServerReach: number = 20
 	local RangeMargin: number = 0.4
 	local ClaimMargin: number = 1
 	local LagCap: number = 8
