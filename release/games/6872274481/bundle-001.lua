@@ -61015,6 +61015,16 @@ run(function()
 		v12 = vape.Categories.Utility:CreateModule({
 			Name = "AutoMatchDodge",
 			Function = function(matchDodgeActive)
+				-- A profile restore must not re-arm this module. It holds match loading
+				-- behind a remote hook, and a stale enabled state left the player stuck
+				-- re-injecting just to get into a game. The GUI module owns the opt-in
+				-- flag: clicking the entry sets it, a restore never does.
+				if matchDodgeActive and getgenv().AutoMatchDodgeOptIn ~= true then
+					task.defer(function()
+						if v12.Enabled then v12:Toggle() end
+					end)
+					return
+				end
 				writefile("MeowClient/profiles/matchdodge.txt", tostring(matchDodgeActive))
 				getgenv().matchDodgeActive = matchDodgeActive
 

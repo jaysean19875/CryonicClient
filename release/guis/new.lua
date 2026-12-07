@@ -6496,14 +6496,14 @@ components = {
 		function component:Load(data)
 			vape:LoadOptions(self, data.Options)
 		
-			-- AutoMatchDodge must never restore itself from a saved profile. It
-			-- gates match loading behind a hook, so a re-enabled state silently
-			-- holds the player out of games; it was also re-enabling on every
-			-- inject and survived deleting the local cache. Opt-in per session only.
-			local alwaysOff = props.Name == 'AutoMatchDodge'
-			if self.Enabled ~= data.Enabled then
-				if not alwaysOff then self:Toggle() end
-			elseif alwaysOff and self.Enabled then
+			-- AutoMatchDodge must never be enabled by a profile restore. It gates match
+			-- loading behind a hook, so an enabled state silently holds the player out
+			-- of games. Forcing it off unconditionally after every restore, rather than
+			-- only when the saved state disagrees, also covers a restore that runs
+			-- before the module finishes registering.
+			if props.Name == 'AutoMatchDodge' then
+				if self.Enabled then self:Toggle() end
+			elseif self.Enabled ~= data.Enabled then
 				self:Toggle()
 			end
 		
@@ -7165,6 +7165,13 @@ components = {
 		function component:Toggle(multiple)
 			if vape.ThreadFix then
 				setthreadidentity(8)
+			end
+		
+			-- Restores call Toggle(true); a click calls Toggle(). AutoMatchDodge is only
+			-- allowed to arm on a real click, so the opt-in flag is set here and never
+			-- during a profile restore. The bundle checks it before enabling.
+			if props.Name == 'AutoMatchDodge' and not multiple then
+				getgenv().AutoMatchDodgeOptIn = not self.Enabled
 			end
 		
 			self.Generation += 1
