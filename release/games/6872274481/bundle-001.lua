@@ -4588,9 +4588,9 @@ function BreakBedAction.new(objective) return setmetatable(action('BreakBed',{Ob
 function BreakBedAction:Tick(director,snapshot)
     local bed=self.Data.Objective.Target
     if not bed or not bed.Parent or not partOf(bed) then return self:Finish(ActionState.SUCCESS,'bed-gone') end
-    local part=partOf(bed); if not snapshot.Position or (part.Position-snapshot.Position).Magnitude>28 then return self:Finish(ActionState.BLOCKED,'bed-out-of-range') end
+    local part=partOf(bed); if not snapshot.Position or (part.Position-snapshot.Position).Magnitude>math.max(26,(BreakRange and BreakRange.Value) or 26) then return self:Finish(ActionState.BLOCKED,'bed-out-of-range') end
     if (bed:GetAttribute('BedShieldEndTime') or 0)>workspace:GetServerTimeNow() then return self:Finish(ActionState.BLOCKED,'bed-shield') end
-    if now()-self.Data.LastHit>=0.22 then self.Data.LastHit=now(); safe('autowin.breakbed',safeBreakBlock,part,true,true,nil,true,breakmethods.Distance,360,false); self.ProgressAt=now() end
+    local AW=rawget(getgenv(),'getAetherModule') and getgenv().getAetherModule('AutoWin'); if AW and AW.Enabled and not (AW.Options and AW.Options["Break bed"] and AW.Options["Break bed"].Enabled==false) then local br=(AW.Options and AW.Options["Bed Update Rate"] and AW.Options["Bed Update Rate"].Value) or 0.1; if now()-self.Data.LastHit>=math.max(br,0.05) then self.Data.LastHit=now(); safe('autowin.breakbed',safeBreakBlock,part,true,true,nil,true,breakmethods.Distance,360,false); self.ProgressAt=now() end end
     return ActionState.RUNNING
 end
 
@@ -4849,7 +4849,7 @@ function MatchDirector:_makeAction(objective,snapshot)
     if objective.Kind=='PURCHASE_LOADOUT' then return PurchaseAction.new(objective) end
     if objective.Kind=='ATTACK_BED' then
         local distance=(snapshot.Position-objective.Position).Magnitude
-        if distance<=26 then return BreakBedAction.new(objective) end
+        if distance<=math.max(26,(BreakRange and BreakRange.Value) or 26) then return BreakBedAction.new(objective) end
         local route=self:_routeFor(objective,snapshot);if not route then return nil,'route-unavailable' end
         local loadout=self.Loadout:Evaluate(snapshot,route)
         if snapshot.Blocks<loadout.RequiredBlocks then
@@ -56002,7 +56002,7 @@ run(function()
 				label.Visible = Scaffold.Enabled
 				label.Parent = vape.gui
 			else
-				label:Destroy()
+				if label then label:Destroy() end
 				label = nil
 			end
 		end
@@ -57201,7 +57201,7 @@ run(function()
                     block = ok and block or nil
                     if not block then
                         looking = nil
-                        if SwitchBack.Enabled and previous then
+                        if SwitchBack.Enabled and previous and not switching then
                             switchTo(previous)
                             previous = nil
                         end
@@ -58727,19 +58727,25 @@ run(function()
     end
 
     local function swing(v, direct)
-        local delay = 0.25
+        -- Blatant pacing follows the Update rate slider; the old flat 0.25s cap held it at ~4 breaks/s.
+        local delay = isLegit() and (0.3 + rng:NextNumber(0, 0.05)) or math.max(1 / math.max(UpdateRate.Value, 1), 0)
         if isLegit() then
-            delay = 0.3 + rng:NextNumber(0, 0.05)
             local roll = BreakChance.Value < 100 and (not CombatOnly.Enabled or inCombat())
             if roll and rng:NextNumber(0, 100) >= BreakChance.Value then
-                task.wait(delay)
                 return true
+            end
+        else
+            -- The server refuses breaks for 0.25s after a cancellation; do not flood the remote through it.
+            local failUntil = store.damageBlockFail
+            if failUntil and tick() < failUntil then
+                task.wait(failUntil - tick())
+                return false
             end
         end
         local target, path, endpos = strike(v, direct)
         if not target then return false end
         drawPath(target, path, endpos)
-        task.wait(delay)
+        if delay > 0 then task.wait(delay) end
         return true
     end
 
@@ -59359,6 +59365,147 @@ run(function()
     })
 end)
 
+
+--@aether-file World/Nuker.lua
+run(function()
+	local Nuker, Range, Sort, AutoTool, BreakRate, OnlyAlive, ShowTarget
+	local bedCache = {}
+	local lastScan = 0
+	local ScanInterval = 0.5
+	local nextBreak = 0
+
+	-- Own beds are flagged per-viewer by the game; enemy beds are not.
+	-- Two independent signals because the NoBreak attribute is view-scoped while TeamId is absolute.
+	local function isEnemyBed(bed)
+		if not bed or not bed.Parent or bed.Name ~= 'bed' then return false end
+		local myTeam = lplr:GetAttribute('Team')
+		if myTeam == nil then return false end
+		if bed:GetAttribute('Team' .. tostring(myTeam) .. 'NoBreak') then return false end
+		local bedTeam = bed:GetAttribute('TeamId')
+		if bedTeam ~= nil and tonumber(bedTeam) == tonumber(myTeam) then return false end
+		return true
+	end
+
+	local function isShielded(bed)
+		return (bed:GetAttribute('BedShieldEndTime') or 0) > workspace:GetServerTimeNow()
+	end
+
+	local function refreshBeds()
+		local now = tick()
+		if now - lastScan < ScanInterval then return end
+		lastScan = now
+		table.clear(bedCache)
+		for _, bed in collectionService:GetTagged('bed') do
+			if isEnemyBed(bed) then
+				table.insert(bedCache, bed)
+			end
+		end
+	end
+
+	local function pickBed(origin, maxRange)
+		local best, bestKey = nil, math.huge
+		for _, bed in bedCache do
+			if bed.Parent and not isShielded(bed) then
+				local distance = (bed.Position - origin).Magnitude
+				if distance <= maxRange then
+					local key = distance
+					if Sort.Value == 'Health' then
+						local health = tonumber(bed:GetAttribute('BlockHealth'))
+						if health then key = health end
+					end
+					if key < bestKey then
+						best, bestKey = bed, key
+					end
+				end
+			end
+		end
+		return best
+	end
+
+	Nuker = vape.Categories.World:CreateModule({
+		Name = 'Nuker',
+		Tooltip = 'Breaks enemy beds within range without aiming or walking to them',
+		Function = function(callback)
+			if callback then
+				nextBreak = 0
+				repeat
+					task.wait()
+					if not Nuker.Enabled then break end
+					if OnlyAlive.Enabled and not entitylib.isAlive then continue end
+					if tick() < nextBreak then continue end
+					-- Server cancels a break for 0.25s; hammering through it only floods the remote.
+					local failUntil = store.damageBlockFail
+					if failUntil and tick() < failUntil then
+						nextBreak = failUntil
+						continue
+					end
+					local root = entitylib.character and entitylib.character.RootPart
+					if not root then continue end
+					refreshBeds()
+					local bed = pickBed(root.Position, Range.Value)
+					if not bed then continue end
+					nextBreak = tick() + math.max(BreakRate.Value, 0)
+					-- Spawned without prefs so it never blocks this loop on the server round-trip.
+					task.spawn(bedwars.breakBlock, bed, true, AutoTool.Enabled, nil, ShowTarget.Enabled, nil, 360, nil, {
+						Legit = false,
+						Range = Range.Value
+					})
+				until not Nuker.Enabled
+			else
+				table.clear(bedCache)
+				lastScan = 0
+				nextBreak = 0
+			end
+		end,
+		ExtraText = function()
+			return tostring(#bedCache) .. ' beds'
+		end
+	})
+
+	Range = Nuker:CreateSlider({
+		Name = 'Range',
+		Min = 1,
+		Max = 50,
+		Default = 50,
+		Suffix = ' studs',
+		Tooltip = 'How far away an enemy bed can be broken from'
+	})
+
+	BreakRate = Nuker:CreateSlider({
+		Name = 'Break rate',
+		Min = 0,
+		Max = 0.5,
+		Default = 0,
+		Decimal = 100,
+		Suffix = 's',
+		Tooltip = 'Minimum time between break attempts. 0 = every frame'
+	})
+
+	Sort = Nuker:CreateDropdown({
+		Name = 'Priority',
+		List = {'Distance', 'Health'},
+		Default = 'Distance',
+		Tooltip = 'Which enemy bed gets broken first'
+	})
+
+	AutoTool = Nuker:CreateToggle({
+		Name = 'Auto tool',
+		Default = true,
+		Tooltip = 'Plays the break animation with the right tool'
+	})
+
+	ShowTarget = Nuker:CreateToggle({
+		Name = 'Show target',
+		Default = true,
+		Tooltip = 'Draws the break path to the bed'
+	})
+
+	OnlyAlive = Nuker:CreateToggle({
+		Name = 'Only while alive',
+		Default = true,
+		Tooltip = 'Stops when you are dead'
+	})
+end)
 
 --@aether-file World/NightmareEmote.lua
 run(function()
@@ -64855,11 +65002,12 @@ run(function()
 									Target.Hittable = Hittable
 									Target.Check = Hittable and BoxAttackColor or BoxSwingColor
 									table.insert(Hittable and Attacked or SwingOnly, Target)
-									if #Attacked >= MaxTargets.Value then
+									-- Only a hittable target fills the quota; swing-only stand-ins must not steal a slot.
+									if Hittable and #Attacked >= MaxTargets.Value then
 										break
 									end
 								end
-	
+
 								for _, Target: any in SwingOnly do
 									if #Attacked >= MaxTargets.Value then
 										break
@@ -64912,11 +65060,11 @@ run(function()
 										continue
 									end
 	
-									if Mode.Sync then
-										ServerSync.Busy = tick() + 0.5
-									end
 									if Cancelled or not SendRoom(285) then
 										continue
+									end
+									if Mode.Sync then
+										ServerSync.Busy = tick() + 0.5
 									end
 									ServerNow = ServerNow or workspace:GetServerTimeNow()
 									local GameCooldown: number = Mode.Budget and math.max((bedwars.SwordController.lastAttack + AttackCooldown) - ServerNow, 0) or 0

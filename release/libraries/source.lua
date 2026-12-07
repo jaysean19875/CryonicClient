@@ -1,6 +1,6 @@
 local source = {Root = 'MeowClient/'}
 local base = shared.MascotV4SourceUrl
-if base == nil and not shared.VapeDeveloper then base = 'https://codeberg.org/Mascot/Meow/raw/branch/main/release/' end
+if base == nil and not shared.VapeDeveloper then base = 'https://raw.githubusercontent.com/jaysean19875/Meow/main/release/' end
 source.Base = type(base) == 'string' and base:match('^https://') and base:gsub('/+$', '')..'/' or nil
 
 local function relative(path)
