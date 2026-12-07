@@ -4369,6 +4369,7 @@ function Navigation:_localPlan(fromPos, toPos, allowPlace, allowBreak, cancelled
     local best, bestH = startCell, heuristic(startCell, goalCell)
     local budget = math.clamp(450 + bestH * 18, 700, 3500)
     local expansions = 0
+    local slice = tick() + 0.004
     while true do
         local current = heapPop(open); if not current then break end
         local key = cellKey(current)
@@ -4377,7 +4378,15 @@ function Navigation:_localPlan(fromPos, toPos, allowPlace, allowBreak, cancelled
             local h = heuristic(current, goalCell)
             if h < bestH then best, bestH = current, h end
             if h <= 0.5 or expansions >= budget then break end
-            if expansions % 250 == 0 then task.wait(); if cancelled and cancelled() then return nil, expansions end end
+            -- Each expansion probes SolidAt for up to 20 neighbours plus HEAD cells,
+            -- and those are engine queries. Counting iterations to decide when to
+            -- yield let a single frame absorb thousands of probes, which is the
+            -- periodic hitch. Cap the work per frame in wall-clock terms instead.
+            if tick() >= slice then
+                task.wait()
+                if cancelled and cancelled() then return nil, expansions end
+                slice = tick() + 0.004
+            end
             local base = g[key] or 0
             for _, dir in ipairs(DIRS) do
                 for _, dy in ipairs(DROPS) do
