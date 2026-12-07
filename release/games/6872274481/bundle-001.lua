@@ -65217,12 +65217,21 @@ run(function()
 											-- been confirmed, so a calibrated session never
 											-- duplicates and an uncalibrated one still lands.
 											if Mode.Backup and not (Mode.Sync and ServerSync.Transit) then
+												-- Snapshot health BEFORE the delay: reading v.Health inside the
+												-- closure would compare current health to itself and never
+												-- detect the hit landing.
+												local BackupHit, BackupVictim, BackupHealth = ServerNow, v.Character, v.Health
 												for _, Backup: number in Mode.Backup do
 													task.delay(Backup, function()
-														-- ServerSync.Stamp advances only when the server echoes
-														-- damage back. If it has caught up past this hit, the
-														-- primary landed and the backup would be a duplicate.
-														if Killaura.Enabled and Session == Current and ServerSync.Stamp < ServerNow and Payload.entityInstance.Parent and SendRoom(200) then
+														-- Two independent confirmations, because either alone misses a
+														-- case. Stamp catches the server echoing damage back; the health
+														-- delta catches the target dying before the attribute replicates.
+														-- Without both, a fight where the echo never arrives re-fires every
+														-- backup and the duplicates come back as ghost hits.
+														local echoed = ServerSync.Stamp >= BackupHit
+														local hurt = type(BackupVictim.Health) == 'number' and BackupVictim.Health < BackupHealth
+														if Killaura.Enabled and Session == Current and not echoed and not hurt
+															and Payload.entityInstance.Parent and SendRoom(200) then
 															LogSend()
 															AttackRemote:Fire(nil, Payload)
 														end
