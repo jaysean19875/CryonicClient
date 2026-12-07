@@ -79,6 +79,17 @@ function source.Configure(manifest)
 	end
 	local ok, saved = pcall(function() return service():JSONDecode(readfile(source.Root..'profiles/source-index.json')) end)
 	index = ok and type(saved) == 'table' and saved or {}
+	-- The index records hashes of files written under a previous manifest. When the
+	-- manifest rev changes those records describe files that are no longer current,
+	-- so drop the whole index and let each file be re-verified against the new
+	-- manifest instead of being served from the old local copy.
+	local rev = manifest.rev
+	if type(rev) == 'string' and index.__rev ~= rev then
+		for key in pairs(index) do
+			if key ~= '__rev' then index[key] = nil end
+		end
+		index.__rev = rev
+	end
 end
 function source.GameFolder(place, universe)
 	local aliases = source.Manifest and source.Manifest.startup and source.Manifest.startup.aliases or {}
@@ -176,7 +187,11 @@ function source.Read(path)
 	local present = ok and type(body) == 'string' and body ~= ''
 	local entry = source.Base and entries[rel]
 	local preserve = rel:match('^profiles/') and rel ~= 'profiles/packages.json' and rel ~= 'profiles/features.json' and rel ~= 'profiles/remotes.json'
-	if present and (not entry or preserve or checked[rel] == entry[3] or index[rel] == entry[3] or source.Hash(body) == entry[3]) then
+	if present and (not entry or preserve or checked[rel] == entry[3] or source.Hash(body) == entry[3]) then
+		-- index[rel] is only a record of what was written last time; it is not proof
+		-- that the bytes on disk still match the current manifest. Trusting it let a
+		-- file whose manifest hash had changed keep being served from the old local
+		-- copy, so updated modules never reached the client.
 		if entry then checked[rel], index[rel] = entry[3], entry[3] end
 		return body
 	end
