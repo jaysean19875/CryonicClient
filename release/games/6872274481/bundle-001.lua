@@ -59405,7 +59405,7 @@ end)
 
 --@aether-file World/Nuker.lua
 run(function()
-	local Nuker, Range, Sort, AutoTool, BreakRate, OnlyAlive, ShowTarget
+	local Nuker, Range, Sort, BreakRate, OnlyAlive, ShowTarget
 	local bedCache = {}
 	local lastScan = 0
 	local ScanInterval = 0.5
@@ -59499,9 +59499,12 @@ run(function()
 					-- per iteration serialised the whole module: with several beds in
 					-- 350 studs it was one bed per frame instead of all of them.
 					for _, bed in beds do
-						-- Spawned without prefs so it never blocks this loop on the server round-trip.
-						task.spawn(bedwars.breakBlock, bed, true, AutoTool.Enabled, nil, ShowTarget.Enabled, nil, 360, nil, {
+						-- Arg 5 is `visualise`, not auto-tool - that was mis-wired before.
+						-- Tool swapping is decided by prefs.HeldOnly, so opting out has to
+						-- be expressed there or breakBlock equips a pickaxe regardless.
+						task.spawn(bedwars.breakBlock, bed, true, true, nil, ShowTarget.Enabled, nil, 360, nil, {
 							Legit = false,
+							HeldOnly = true,
 							Range = Range.Value
 						})
 					end
@@ -59543,11 +59546,6 @@ run(function()
 		Tooltip = 'Which enemy bed gets broken first'
 	})
 
-	AutoTool = Nuker:CreateToggle({
-		Name = 'Auto tool',
-		Default = true,
-		Tooltip = 'Plays the break animation with the right tool'
-	})
 
 	ShowTarget = Nuker:CreateToggle({
 		Name = 'Show target',
