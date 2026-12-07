@@ -82,13 +82,15 @@ function source.Configure(manifest)
 	-- The index records hashes of files written under a previous manifest. When the
 	-- manifest rev changes those records describe files that are no longer current,
 	-- so drop the whole index and let each file be re-verified against the new
-	-- manifest instead of being served from the old local copy.
-	local rev = manifest.rev
-	if type(rev) == 'string' and index.__rev ~= rev then
+	-- manifest instead of being served from the old local copy. A manifest with no
+	-- rev cannot be trusted to match either, so it invalidates unconditionally.
+	local rev = type(manifest.rev) == 'string' and manifest.rev or false
+	if index.__rev ~= rev then
 		for key in pairs(index) do
 			if key ~= '__rev' then index[key] = nil end
 		end
 		index.__rev = rev
+		source.FlushIndex()
 	end
 end
 function source.GameFolder(place, universe)

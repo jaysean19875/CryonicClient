@@ -59432,7 +59432,7 @@ run(function()
 		if now - lastScan < ScanInterval then return end
 		lastScan = now
 		table.clear(bedCache)
-		for _, bed in collectionService:GetTagged('bed') do
+		for _, bed in game:GetService('CollectionService'):GetTagged('bed') do
 			if isEnemyBed(bed) then
 				table.insert(bedCache, bed)
 			end
@@ -59466,7 +59466,15 @@ run(function()
 			if callback then
 				nextBreak = 0
 				repeat
-					task.wait()
+					-- Sleep the whole interval away instead of waking every frame just to
+					-- check a clock. BreakRate is 0.1-5s, so a per-frame poll was doing
+					-- ~60 wakeups for one break.
+					local waitFor = nextBreak - tick()
+					if waitFor > 0 then
+						task.wait(waitFor)
+					else
+						task.wait()
+					end
 					if not Nuker.Enabled then break end
 					if OnlyAlive.Enabled and not entitylib.isAlive then continue end
 					if tick() < nextBreak then continue end
