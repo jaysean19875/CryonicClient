@@ -65209,10 +65209,20 @@ run(function()
 											if not getTinkerMount() then
 												bedwars.swordSound(SwordMeta, Sword.itemSkin)
 											end
+											-- Backups exist for when server-sync calibration is
+											-- unavailable, but firing them unconditionally sent
+											-- the same payload 3x per swing and the server
+											-- accepted duplicates as extra hits - the ghost
+											-- hits. Only fire while the primary hit has not
+											-- been confirmed, so a calibrated session never
+											-- duplicates and an uncalibrated one still lands.
 											if Mode.Backup and not (Mode.Sync and ServerSync.Transit) then
 												for _, Backup: number in Mode.Backup do
 													task.delay(Backup, function()
-														if Killaura.Enabled and Session == Current and Payload.entityInstance.Parent and SendRoom(200) then
+														-- ServerSync.Stamp advances only when the server echoes
+														-- damage back. If it has caught up past this hit, the
+														-- primary landed and the backup would be a duplicate.
+														if Killaura.Enabled and Session == Current and ServerSync.Stamp < ServerNow and Payload.entityInstance.Parent and SendRoom(200) then
 															LogSend()
 															AttackRemote:Fire(nil, Payload)
 														end
