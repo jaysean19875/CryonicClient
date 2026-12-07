@@ -65183,13 +65183,11 @@ run(function()
 									end
 									local Remaining: number = Deadline - tick()
 									if Remaining > 0 then
-										-- Do not sleep here. task.wait(Remaining) blocks the whole
-										-- loop - target scanning, entity checks, everything - for the
-										-- full cooldown, which is what made it feel slow. The loop
-										-- already yields once per frame, so just skip this pass and
-										-- fire the moment the deadline has passed.
+										-- The deadline is shared by every target this frame, so once it
+										-- is not ready nothing can fire - leave the loop rather than
+										-- skipping only this target, which starved the others.
 										ServerNow = nil
-										continue
+										break
 									end
 									if tick() >= Deadline then
 										local CurrentRoot: BasePart? = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart
@@ -65539,12 +65537,12 @@ run(function()
 	HitregMode = Killaura:CreateDropdown({
 		Name = "Hitreg",
 		List = {"Legit", "High", "Extra High", "Max"},
-		Default = "High",
+		Default = "Max",
 		Function = function()
 			NextHit = 0
 			ResetSync()
 		end,
-		Tooltip = 'Legit - 33 hits per 10 seconds\nHigh - 34\nExtra High - 35\nMax - 45\nSlower swords scale to their own speed'
+		Tooltip = 'Legit - 33 hits per 10 seconds\nHigh - 34\nExtra High - 35\nMax - 100\nSlower swords scale to their own speed'
 	})
 	BackupHits = Killaura:CreateToggle({
 		Name = "Resend missed hits",
