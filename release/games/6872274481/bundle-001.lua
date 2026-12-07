@@ -31884,6 +31884,9 @@ run(function()
 	local AuraTarget
 	local attempted = setmetatable({}, {__mode = 'k'})
 	local ExecuteCooldown = 0.15
+	-- collection() wires the tag added/removed signals and keeps this table current,
+	-- so the hot loop reads a plain array instead of querying CollectionService.
+	local prompts = {}
 
 	AutoHannah = kits:CreateModule({
 		Name = 'AutoHannah',
@@ -31893,9 +31896,11 @@ run(function()
 					if entitylib.isAlive and store.equippedKit == 'hannah' and not bedwars.StatusEffectUtil:isActive(lplr.Character, 'grounded') and not bedwars.StatusEffectUtil:isActive(lplr.Character, 'frosted') then
 						-- The execute prompt is registered with CollectionService on the
 						-- character, not as an Instance tag, so Character:HasTag never
-						-- matched. Read the tagged instance directly, as the game does.
+						-- matched. `prompts` is maintained by collection() through the
+						-- tag added/removed signals, so reading it costs nothing and the
+						-- loop does not have to re-query the engine every frame.
 						local best, bestDistance = nil, math.huge
-						for _, v in game:GetService('CollectionService'):GetTagged('HannahExecuteInteraction') do
+						for _, v in prompts do
 							if not v or not v.Parent then continue end
 							local part = v:IsA('BasePart') and v or (v.PrimaryPart or v:FindFirstChildWhichIsA('BasePart', true))
 							if not part or not part.Parent then continue end
@@ -31931,7 +31936,9 @@ run(function()
 							end
 						end
 					end
-					-- Prompts decay quickly, so poll at frame rate instead of 10Hz.
+					-- Prompts decay quickly, so react within a frame. This is only cheap
+					-- because the body iterates the collection() cache; never re-query
+					-- CollectionService from here.
 					task.wait()
 				until not AutoHannah.Enabled
 				table.clear(attempted)
@@ -31963,6 +31970,8 @@ run(function()
 		Name = 'Only killaura target',
 		Tooltip = 'Only targets Killaura is attacking'
 	})
+	-- collection() returns the live array and keeps it current via the tag signals.
+	prompts = collection('HannahExecuteInteraction', AutoHannah)
 end)
 
 
