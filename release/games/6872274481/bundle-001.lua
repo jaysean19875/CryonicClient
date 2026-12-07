@@ -55904,7 +55904,7 @@ run(function()
 							end
 						end
 					end
-					task.wait(0.03)
+					game:GetService('RunService').Heartbeat:Wait()
 				until not Scaffold.Enabled
 				hideVisual()
 				shownAmount = nil
@@ -65088,8 +65088,8 @@ run(function()
 									end
 									local Remaining: number = Deadline - tick()
 									if Remaining > 0 and (Window and (tick() + FrameStep > Window and Remaining < 0.007) or not Window and Remaining < math.min(FrameTime, FrameStep, 0.003)) then
-										local Finish: number = os.clock() + Remaining
-										repeat until os.clock() >= Finish
+										local Finish: number = tick() + Remaining
+										repeat task.wait() until tick() >= Finish
 										ServerNow = nil
 									end
 									if tick() >= Deadline then
