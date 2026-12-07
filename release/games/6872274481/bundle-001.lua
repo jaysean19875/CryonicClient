@@ -31890,31 +31890,36 @@ run(function()
 			if callback then
 				repeat
 					if entitylib.isAlive and store.equippedKit == 'hannah' and not bedwars.StatusEffectUtil:isActive(lplr.Character, 'grounded') and not bedwars.StatusEffectUtil:isActive(lplr.Character, 'frosted') then
-						local threshold = bedwars.BalanceFile.HANNAH_BASE_EXECUTE_THRESHOLD + (bedwars.BalanceFile.HANNAH_MAX_COMBO * bedwars.BalanceFile.HANNAH_COMBO_EXECUTE_BOOST)
+						-- The execute prompt is registered with CollectionService on the icon
+						-- instance, not as an Instance tag on the character model, so
+						-- Character:HasTag never matched and this module never fired.
+						local best, bestDistance = nil, math.huge
+						for _, v in game:GetService('CollectionService'):GetTagged('HannahExecuteInteraction') do
+							if not v or not v.Parent then continue end
+							local part = not v:IsA('Model') and v or (v.PrimaryPart or v:FindFirstChildWhichIsA('BasePart', true))
+							if not part or not part.Parent then continue end
+							local distance = (part.Position - entitylib.character.RootPart.Position).Magnitude
+							if distance > Range.Value then continue end
+							if AuraTarget.Enabled then
+								local victim = part:FindFirstAncestorOfClass('Model')
+								if not victim or (targetinfo.Targets[victim] or 0) <= tick() then continue end
+							end
+							if attempted[v] and tick() - attempted[v] < 0.3 then continue end
+							if distance < bestDistance then
+								best, bestDistance = v, distance
+							end
+						end
 
-						for _, ent in entitylib.AllPosition({
-							Origin = entitylib.character.RootPart.Position,
-							Range = Range.Value,
-							Part = 'RootPart',
-							Players = Targets.Players.Enabled,
-							Priority = Targets.Priority and Targets.Priority.Value,
-							NPCs = Targets.NPCs.Enabled,
-							Sort = sortmethods[Sort.Value]
-						}) do
-							if ent.Character:HasTag('HannahExecuteInteraction') and ent.Health <= ent.MaxHealth * threshold and (not AuraTarget.Enabled or (targetinfo.Targets[ent] or 0) > tick()) and (not attempted[ent.Character] or tick() - attempted[ent.Character] >= 0.3) then
-								attempted[ent.Character] = tick()
-
-								if bedwars.Handler:Get('HannahPromptTrigger'):Fire('CallServer', {
-									user = lplr,
-									victimEntity = ent.Character
-								}) then
-									local billboard = ent.Character:FindFirstChild('Hannah Execution Icon')
-									if billboard then
-										billboard:Destroy()
-									end
+						if best then
+							attempted[best] = tick()
+							if bedwars.Handler:Get('HannahPromptTrigger'):Fire('CallServer', {
+								user = lplr,
+								victimEntity = best
+							}) then
+								local billboard = best:FindFirstChild('Hannah Execution Icon')
+								if billboard then
+									billboard:Destroy()
 								end
-
-								break
 							end
 						end
 					end
@@ -35554,7 +35559,10 @@ run(function()
 
 	local function getSpellSource()
 		local util = bedwars.MageKitUtil
-		local element = bedwars.BalanceFile.MAGE_ELEMENT_CYCLE[(lplr:GetAttribute('MageElementIndex') or 0) + 1]
+		-- BalanceFile is not populated in every build; indexing it unguarded threw
+		-- on every cast attempt. Same defensive shape as LEARN_TOME_DURATION below.
+		local cycle = bedwars.BalanceFile and bedwars.BalanceFile.MAGE_ELEMENT_CYCLE
+		local element = cycle and cycle[(lplr:GetAttribute('MageElementIndex') or 0) + 1]
 		if not element or table.find(util.getUnlockedMageElements(lplr), element) == nil then
 			element = 'BASE'
 		end
