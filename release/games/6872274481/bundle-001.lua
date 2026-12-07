@@ -59439,21 +59439,41 @@ run(function()
 		end
 	end
 
-	-- Returns every breakable enemy bed in range, best first, so one tick can hit
-	-- all of them instead of a single nearest bed.
+	-- World position of a breakable cell inside a block. A bed's part origin does
+	-- not reliably land on a placed block cell, and breakBlock validates Direct
+	-- with getPlacedBlock, so passing the origin silently did nothing at range.
+	local blockRegistry
+	local function breakPosition(block, origin, maxRange)
+		blockRegistry = blockRegistry or bedwars.BlockController:getHandlerRegistry()
+		local handler = blockRegistry:getHandler(block.Name)
+		local cells = handler and handler:getContainedPositions(block) or { block.Position / 3 }
+		local best, bestDistance = nil, math.huge
+		for _, cell in cells do
+			local world = cell * 3
+			local distance = (world - origin).Magnitude
+			if distance <= maxRange and distance < bestDistance then
+				if getPlacedBlock(world) then
+					best, bestDistance = world, distance
+				end
+			end
+		end
+		return best, bestDistance
+	end
+
+	-- Every breakable enemy bed in range, best first, so one tick can hit all of them.
 	local function pickBeds(origin, maxRange)
 		local found = nil
 		for _, bed in bedCache do
 			if bed.Parent and not isShielded(bed) then
-				local distance = (bed.Position - origin).Magnitude
-				if distance <= maxRange then
+				local world, distance = breakPosition(bed, origin, maxRange)
+				if world then
 					local key = distance
 					if Sort.Value == 'Health' then
 						local health = tonumber(bed:GetAttribute('BlockHealth'))
 						if health then key = health end
 					end
 					found = found or {}
-					table.insert(found, {Bed = bed, Key = key})
+					table.insert(found, {Block = bed, World = world, Key = key})
 				end
 			end
 		end
@@ -59463,7 +59483,7 @@ run(function()
 		local beds = nil
 		for _, entry in found or {} do
 			beds = beds or {}
-			table.insert(beds, entry.Bed)
+			table.insert(beds, entry)
 		end
 		return beds
 	end
@@ -59492,17 +59512,17 @@ run(function()
 					-- Fire one break per bed in range this tick. Breaking a single bed
 					-- per iteration serialised the whole module: with several beds in
 					-- 350 studs it was one bed per frame instead of all of them.
-					for _, bed in beds do
+					for _, entry in beds do
 						-- prefs.Direct skips calculatePath, which is a Dijkstra search over
 						-- the block grid. Without it every bed ran a full path search per
 						-- tick, which is what made the module crawl at range. A direct
 						-- break still passes the same range and block-validity checks.
 						-- Arg 5 is `visualise`, not auto-tool; tool swapping is driven by
 						-- prefs.HeldOnly, so opting out has to be expressed there.
-						task.spawn(bedwars.breakBlock, bed, true, true, nil, ShowTarget.Enabled, nil, 360, nil, {
+						task.spawn(bedwars.breakBlock, entry.Block, true, true, nil, ShowTarget.Enabled, nil, 360, nil, {
 							Legit = false,
 							HeldOnly = true,
-							Direct = bed.Position,
+							Direct = entry.World,
 							Range = Range.Value
 						})
 					end
@@ -65141,7 +65161,6 @@ run(function()
 									local GameCooldown: number = Mode.Budget and math.max((bedwars.SwordController.lastAttack + AttackCooldown) - ServerNow, 0) or 0
 									local Deadline: number
 									local SyncFrom: number? = nil
-									local Window: number? = nil
 									if Mode.Sync and ServerSync.Transit then
 										local Last: number = ServerSync.Stamp
 										local Pending: number? = ServerSync.Log[#ServerSync.Log]
@@ -65153,15 +65172,18 @@ run(function()
 										local Scale: number = RealSpeed / 0.3
 										local Offset: number = tick() - ServerNow + Last - ServerSync.Transit
 										Deadline = math.max(LastHit + 0.05, Offset + Mode.Sync[1] * Scale, tick() + GameCooldown)
-										Window = math.max(Deadline, Offset + Mode.Sync[2] * Scale)
 									else
 										Deadline = math.max(NextHit, LastHit + GapMin, tick() + GameCooldown)
 									end
 									local Remaining: number = Deadline - tick()
-									if Remaining > 0 and (Window and (tick() + FrameStep > Window and Remaining < 0.007) or not Window and Remaining < math.min(FrameTime, FrameStep, 0.003)) then
-										local Finish: number = tick() + Remaining
-										repeat task.wait() until tick() >= Finish
+									if Remaining > 0 then
+										-- Sleep the exact remainder, then fall through and fire in this
+										-- same pass. The previous version spun on task.wait() and then
+										-- re-tested the deadline below, so every hit cost an extra
+										-- frame - that was the felt input delay.
+										task.wait(Remaining)
 										ServerNow = nil
+										if not Killaura.Enabled or Session ~= Current then break end
 									end
 									if tick() >= Deadline then
 										local CurrentRoot: BasePart? = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart
