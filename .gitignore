@@ -2,3 +2,4 @@
 .env.*
 *.log
 push-to-github.ps1
+resync-bundles.ps1
