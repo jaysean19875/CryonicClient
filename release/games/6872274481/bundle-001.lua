@@ -59483,12 +59483,6 @@ run(function()
 					if not Nuker.Enabled then break end
 					if OnlyAlive.Enabled and not entitylib.isAlive then continue end
 					if tick() < nextBreak then continue end
-					-- Server cancels a break for 0.25s; hammering through it only floods the remote.
-					local failUntil = store.damageBlockFail
-					if failUntil and tick() < failUntil then
-						nextBreak = failUntil
-						continue
-					end
 					local root = entitylib.character and entitylib.character.RootPart
 					if not root then continue end
 					refreshBeds()
@@ -59499,12 +59493,16 @@ run(function()
 					-- per iteration serialised the whole module: with several beds in
 					-- 350 studs it was one bed per frame instead of all of them.
 					for _, bed in beds do
-						-- Arg 5 is `visualise`, not auto-tool - that was mis-wired before.
-						-- Tool swapping is decided by prefs.HeldOnly, so opting out has to
-						-- be expressed there or breakBlock equips a pickaxe regardless.
+						-- prefs.Direct skips calculatePath, which is a Dijkstra search over
+						-- the block grid. Without it every bed ran a full path search per
+						-- tick, which is what made the module crawl at range. A direct
+						-- break still passes the same range and block-validity checks.
+						-- Arg 5 is `visualise`, not auto-tool; tool swapping is driven by
+						-- prefs.HeldOnly, so opting out has to be expressed there.
 						task.spawn(bedwars.breakBlock, bed, true, true, nil, ShowTarget.Enabled, nil, 360, nil, {
 							Legit = false,
 							HeldOnly = true,
+							Direct = bed.Position,
 							Range = Range.Value
 						})
 					end
@@ -64363,6 +64361,7 @@ run(function()
 	local SwingRange
 	local SwingTime
 	local HitregMode
+	local BackupHits
 	local AngleSlider
 	local AirHits
 	local MaxTargets
@@ -65216,7 +65215,7 @@ run(function()
 											-- hits. Only fire while the primary hit has not
 											-- been confirmed, so a calibrated session never
 											-- duplicates and an uncalibrated one still lands.
-											if Mode.Backup and not (Mode.Sync and ServerSync.Transit) then
+											if BackupHits.Enabled and Mode.Backup and not (Mode.Sync and ServerSync.Transit) then
 												-- Snapshot health BEFORE the delay: reading v.Health inside the
 												-- closure would compare current health to itself and never
 												-- detect the hit landing.
@@ -65508,6 +65507,12 @@ run(function()
 			ResetSync()
 		end,
 		Tooltip = 'Legit - 33 hits per 10 seconds\nHigh - 34\nExtra High - 35\nMax - 45\nSlower swords scale to their own speed'
+	})
+	BackupHits = Killaura:CreateToggle({
+		Name = "Resend missed hits",
+		Default = false,
+		Darker = true,
+		Tooltip = 'Re-sends a hit if the server did not confirm it. Off = never duplicates, so no ghost hits; leave off unless you drop hits on high ping.'
 	})
 	MaxTargets = Killaura:CreateSlider({
 		Name = "Max targets",
