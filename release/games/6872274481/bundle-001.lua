@@ -59439,8 +59439,10 @@ run(function()
 		end
 	end
 
-	local function pickBed(origin, maxRange)
-		local best, bestKey = nil, math.huge
+	-- Returns every breakable enemy bed in range, best first, so one tick can hit
+	-- all of them instead of a single nearest bed.
+	local function pickBeds(origin, maxRange)
+		local found = nil
 		for _, bed in bedCache do
 			if bed.Parent and not isShielded(bed) then
 				local distance = (bed.Position - origin).Magnitude
@@ -59450,13 +59452,20 @@ run(function()
 						local health = tonumber(bed:GetAttribute('BlockHealth'))
 						if health then key = health end
 					end
-					if key < bestKey then
-						best, bestKey = bed, key
-					end
+					found = found or {}
+					table.insert(found, {Bed = bed, Key = key})
 				end
 			end
 		end
-		return best
+		if found and #found > 1 then
+			table.sort(found, function(a, b) return a.Key < b.Key end)
+		end
+		local beds = nil
+		for _, entry in found or {} do
+			beds = beds or {}
+			table.insert(beds, entry.Bed)
+		end
+		return beds
 	end
 
 	Nuker = vape.Categories.World:CreateModule({
@@ -59466,15 +59475,11 @@ run(function()
 			if callback then
 				nextBreak = 0
 				repeat
-					-- Sleep the whole interval away instead of waking every frame just to
-					-- check a clock. BreakRate is 0.1-5s, so a per-frame poll was doing
-					-- ~60 wakeups for one break.
-					local waitFor = nextBreak - tick()
-					if waitFor > 0 then
-						task.wait(waitFor)
-					else
-						task.wait()
-					end
+					-- Break as soon as the interval has elapsed. Sleeping the remainder
+					-- here instead would add a whole frame on top of every break and
+					-- quantise 0.02s to the frame rate, which made low settings slower
+					-- than they should be. One frame of yield is the real floor.
+					task.wait()
 					if not Nuker.Enabled then break end
 					if OnlyAlive.Enabled and not entitylib.isAlive then continue end
 					if tick() < nextBreak then continue end
@@ -59487,14 +59492,19 @@ run(function()
 					local root = entitylib.character and entitylib.character.RootPart
 					if not root then continue end
 					refreshBeds()
-					local bed = pickBed(root.Position, Range.Value)
-					if not bed then continue end
+					local beds = pickBeds(root.Position, Range.Value)
+					if not beds then continue end
 					nextBreak = tick() + BreakRate.Value
-					-- Spawned without prefs so it never blocks this loop on the server round-trip.
-					task.spawn(bedwars.breakBlock, bed, true, AutoTool.Enabled, nil, ShowTarget.Enabled, nil, 360, nil, {
-						Legit = false,
-						Range = Range.Value
-					})
+					-- Fire one break per bed in range this tick. Breaking a single bed
+					-- per iteration serialised the whole module: with several beds in
+					-- 350 studs it was one bed per frame instead of all of them.
+					for _, bed in beds do
+						-- Spawned without prefs so it never blocks this loop on the server round-trip.
+						task.spawn(bedwars.breakBlock, bed, true, AutoTool.Enabled, nil, ShowTarget.Enabled, nil, 360, nil, {
+							Legit = false,
+							Range = Range.Value
+						})
+					end
 				until not Nuker.Enabled
 			else
 				table.clear(bedCache)
@@ -59518,12 +59528,12 @@ run(function()
 
 	BreakRate = Nuker:CreateSlider({
 		Name = 'Break rate',
-		Min = 0.1,
+		Min = 0,
 		Max = 5,
-		Default = 0.1,
+		Default = 0,
 		Decimal = 100,
 		Suffix = 's',
-		Tooltip = 'Seconds between break attempts. 0.1s to 5s'
+		Tooltip = 'Seconds between break attempts. 0s = every frame (fastest), up to 5s'
 	})
 
 	Sort = Nuker:CreateDropdown({
