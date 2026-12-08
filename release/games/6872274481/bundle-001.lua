@@ -59408,6 +59408,7 @@ end)
 --@aether-file World/Nuker.lua
 run(function()
 	local Nuker, Range, Sort, BreakRate, OnlyAlive, ShowTarget
+	local AutoTool, Animate, Healthbar, BreakPath
 	local bedCache = {}
 	local lastScan = 0
 	local ScanInterval = 0.5
@@ -59482,12 +59483,7 @@ run(function()
 		if found and #found > 1 then
 			table.sort(found, function(a, b) return a.Key < b.Key end)
 		end
-		local beds = nil
-		for _, entry in found or {} do
-			beds = beds or {}
-			table.insert(beds, entry)
-		end
-		return beds
+		return found
 	end
 
 	Nuker = vape.Categories.World:CreateModule({
@@ -59497,10 +59493,8 @@ run(function()
 			if callback then
 				nextBreak = 0
 				repeat
-					-- Break as soon as the interval has elapsed. Sleeping the remainder
-					-- here instead would add a whole frame on top of every break and
-					-- quantise 0.02s to the frame rate, which made low settings slower
-					-- than they should be. One frame of yield is the real floor.
+					-- One frame of yield is the floor. Never sleep the interval here:
+					-- that adds a whole frame to every break and quantises small values.
 					task.wait()
 					if not Nuker.Enabled then break end
 					if OnlyAlive.Enabled and not entitylib.isAlive then continue end
@@ -59511,26 +59505,28 @@ run(function()
 					local beds = pickBeds(root.Position, Range.Value)
 					if not beds then continue end
 					nextBreak = tick() + BreakRate.Value
-					-- Fire one break per bed in range this tick. Breaking a single bed
-					-- per iteration serialised the whole module: with several beds in
-					-- 350 studs it was one bed per frame instead of all of them.
 					for _, entry in beds do
-						-- prefs.Direct skips calculatePath, which is a Dijkstra search over
-						-- the block grid. Without it every bed ran a full path search per
-						-- tick, which is what made the module crawl at range. A direct
-						-- break still passes the same range and block-validity checks.
-						-- Arg 5 is `visualise`, not auto-tool; tool swapping is driven by
-						-- prefs.HeldOnly, so opting out has to be expressed there.
-						-- anim is false on purpose: breakBlock's animation branch sleeps
-						-- 0.3s per call to let the swing finish, which stacks badly when
-						-- several beds break in the same tick. Effects stay on for the
-						-- block-break feedback.
-						task.spawn(bedwars.breakBlock, entry.Block, true, false, nil, ShowTarget.Enabled, nil, 360, nil, {
-							Legit = false,
-							HeldOnly = true,
-							Direct = entry.World,
-							Range = Range.Value
-						})
+						-- prefs.Direct skips calculatePath, a Dijkstra search over the
+						-- block grid. Without it every bed ran a full path search per tick.
+						-- HeldOnly keeps breakBlock from swapping your held item unless
+						-- Auto tool is on. Arg 5 is `visualise` (the break path), not
+						-- auto-tool. Arg 3 is the swing animation.
+						task.spawn(bedwars.breakBlock,
+							entry.Block,
+							true,                 -- effects
+							Animate.Enabled,      -- animation
+							Healthbar.Enabled and bedwars.BlockBreaker.updateHealthbar or nil,
+							BreakPath.Enabled,    -- visualise break path
+							nil,                  -- sort
+							360,                  -- angle
+							nil,                  -- wallcheck
+							{
+								Legit = false,
+								HeldOnly = not AutoTool.Enabled,
+								Direct = entry.World,
+								Range = Range.Value
+							}
+						)
 					end
 				until not Nuker.Enabled
 			else
@@ -59546,7 +59542,7 @@ run(function()
 
 	Range = Nuker:CreateSlider({
 		Name = 'Range',
-		Min = 1,
+		Min = 30,
 		Max = 350,
 		Default = 350,
 		Suffix = ' studs',
@@ -59555,12 +59551,12 @@ run(function()
 
 	BreakRate = Nuker:CreateSlider({
 		Name = 'Break rate',
-		Min = 0,
-		Max = 5,
-		Default = 0,
+		Min = 0.1,
+		Max = 3,
+		Default = 0.1,
 		Decimal = 100,
 		Suffix = 's',
-		Tooltip = 'Seconds between break attempts. 0s = every frame (fastest), up to 5s'
+		Tooltip = 'Seconds between break attempts. 0.1s is fastest, 3s slowest'
 	})
 
 	Sort = Nuker:CreateDropdown({
@@ -59570,11 +59566,34 @@ run(function()
 		Tooltip = 'Which enemy bed gets broken first'
 	})
 
+	AutoTool = Nuker:CreateToggle({
+		Name = 'Auto tool',
+		Default = false,
+		Tooltip = 'Swaps to the correct pickaxe before breaking'
+	})
+
+	Animate = Nuker:CreateToggle({
+		Name = 'Animations',
+		Default = false,
+		Tooltip = 'Plays the swing animation. Adds 0.3s per break, so leave off for speed'
+	})
+
+	Healthbar = Nuker:CreateToggle({
+		Name = 'Custom healthbar',
+		Default = false,
+		Tooltip = 'Shows block health as it is damaged'
+	})
+
+	BreakPath = Nuker:CreateToggle({
+		Name = 'Break path',
+		Default = false,
+		Tooltip = 'Draws the cells being broken so you can see where it hits'
+	})
 
 	ShowTarget = Nuker:CreateToggle({
 		Name = 'Show target',
 		Default = true,
-		Tooltip = 'Draws the break path to the bed'
+		Tooltip = 'Keeps the render path visible for the target bed'
 	})
 
 	OnlyAlive = Nuker:CreateToggle({
