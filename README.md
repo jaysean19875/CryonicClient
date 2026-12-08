@@ -3,7 +3,7 @@
 Fork of MeowClient with fixes applied. Maintained by [jaysean19875](https://github.com/jaysean19875).
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/jaysean19875/Meow/main/loadstring.lua", true))({
+loadstring(game:HttpGet("https://raw.githubusercontent.com/jaysean19875/CryonicClient/main/loadstring.lua", true))({
     Closet = true -- Set true to hide Cryonic notifications, logs, loading screen and update prompts.
 })
 ```

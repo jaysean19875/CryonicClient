@@ -10259,7 +10259,7 @@ function vape:ImportConfigJSON(text, requestedName)
 	return name
 end
 function vape:PublicConfigBase()
-	return (source.Base or 'https://raw.githubusercontent.com/jaysean19875/Meow/main/release/'):gsub('release/$', '')..'public-configs/'
+	return (source.Base or 'https://raw.githubusercontent.com/jaysean19875/CryonicClient/main/release/'):gsub('release/$', '')..'public-configs/'
 end
 function vape:PublicConfigs(refresh)
 	local sharing = self:GetConfigSharing()
