@@ -31974,9 +31974,9 @@ run(function()
 	})
 	Range = AutoHannah:CreateSlider({
 		Name = 'Range',
-		Min = 1,
-		Max = 30,
-		Default = 30,
+		Min = 5,
+		Max = 18,
+		Default = 18,
 		Suffix = util.Studs
 	})
 	AuraTarget = AutoHannah:CreateToggle({
@@ -59410,6 +59410,7 @@ run(function()
 	local Nuker, Range, Sort, BreakRate, OnlyAlive, ShowTarget
 	local AutoTool, Animate, Healthbar, BreakPath
 	local bedCache = {}
+	local bedNext = {}
 	local lastScan = 0
 	local ScanInterval = 0.5
 	local nextBreak = 0
@@ -59435,6 +59436,7 @@ run(function()
 		if now - lastScan < ScanInterval then return end
 		lastScan = now
 		table.clear(bedCache)
+				table.clear(bedNext)
 		for _, bed in game:GetService('CollectionService'):GetTagged('bed') do
 			if isEnemyBed(bed) then
 				table.insert(bedCache, bed)
@@ -59492,20 +59494,28 @@ run(function()
 		Function = function(callback)
 			if callback then
 				nextBreak = 0
+				table.clear(bedNext)
 				repeat
 					-- One frame of yield is the floor. Never sleep the interval here:
 					-- that adds a whole frame to every break and quantises small values.
 					task.wait()
 					if not Nuker.Enabled then break end
 					if OnlyAlive.Enabled and not entitylib.isAlive then continue end
-					if tick() < nextBreak then continue end
 					local root = entitylib.character and entitylib.character.RootPart
 					if not root then continue end
 					refreshBeds()
 					local beds = pickBeds(root.Position, Range.Value)
 					if not beds then continue end
-					nextBreak = tick() + BreakRate.Value
+					-- Per-bed cooldown instead of one gate for the whole pass. A single
+					-- shared timer meant one round of hits per interval no matter how many
+					-- beds were in range, so several beds always felt slow. Each bed now
+					-- fires on its own schedule, so N beds at 0.1s produce N hits per
+					-- 0.1s rather than N hits per interval.
+					local now = tick()
 					for _, entry in beds do
+						local due = bedNext[entry.Block]
+						if due and now < due then continue end
+						bedNext[entry.Block] = now + BreakRate.Value
 						-- prefs.Direct skips calculatePath, a Dijkstra search over the
 						-- block grid. Without it every bed ran a full path search per tick.
 						-- HeldOnly keeps breakBlock from swapping your held item unless
@@ -75247,3 +75257,37 @@ run(function()
 
 end)
 
+
+--@aether-file Utility/ProfilerToggle.lua
+run(function()
+	-- The client ships a profiler but nothing could turn it on, so frame drops had
+	-- to be guessed at. This exposes it: enable, wait for a stutter, then call
+	-- shared.CryonicProfilerReport() in the executor console to see which calls
+	-- are eating frame time.
+	local ProfilerToggle
+
+	ProfilerToggle = vape.Categories.Utility:CreateModule({
+		Name = 'Profiler',
+		Function = function(callback)
+			local profiler = shared.AetherProfiler
+			if type(profiler) ~= 'table' then return end
+			profiler.Enabled = callback
+			if callback then
+				shared.CryonicProfilerReport = function(since)
+					local rows = profiler.Collect and profiler.Collect() or {}
+					table.sort(rows, function(a, b) return (a.Time or 0) > (b.Time or 0) end)
+					print('--- Cryonic: slowest calls ---')
+					for index = 1, math.min(#rows, 15) do
+						local row = rows[index]
+						print(string.format('%.1fms  %dx  alloc=%d  %s',
+							(row.Time or 0) * 1000, row.Calls or 0, row.Alloc or 0, tostring(row.Key)))
+					end
+					return rows
+				end
+			else
+				shared.CryonicProfilerReport = nil
+			end
+		end,
+		Tooltip = 'Records frame cost per call. Run shared.CryonicProfilerReport() after a stutter'
+	})
+end)
