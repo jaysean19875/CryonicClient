@@ -874,7 +874,8 @@ function vape:Load(skipgui, profile)
 		-- Pin the profile. shared.CryonicProfile wins, then the persisted choice,
 		-- then the fixed default. The previous fallback was 'default', so a missing
 		-- or unreadable gui.txt silently swapped the user onto an empty profile and
-		-- every saved setting appeared to reset.
+		-- every saved setting appeared to reset. The default name must stay in sync
+		-- with the seeded file in init.lua or a fresh install loads nothing.
 		self.Profile = profile or shared.CryonicProfile or guiData.Profile or 'Zoe'
 		-- Write the chosen profile back so the next launch starts on the same one
 		-- even if gui.txt is lost.
