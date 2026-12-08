@@ -86,7 +86,7 @@ if not vape.Libraries.swordtiming then
 			Legit = {Hits = 33, Budget = true},
 			High = {Hits = 34, Budget = true},
 			['Extra High'] = {Hits = 35, Backup = {0.018}},
-			Max = {Hits = 100, Sync = {16.85 / 60, 17.1 / 60}, Backup = {0.018, 0.036}}
+			Max = {Hits = 36, Sync = {16.85 / 60, 17.1 / 60}, Backup = {0.018, 0.036}}
 		}
 	}
 	function timing.Spacing(hits, speed)
@@ -65157,6 +65157,9 @@ run(function()
 										continue
 									end
 	
+									-- Cap is packets per rolling 60s. 285 (~47 hits/10s) was already
+									-- above the 36-hit schedule, so it never throttled; kept as the
+									-- flood guard it was meant to be.
 									if Cancelled or not SendRoom(285) then
 										continue
 									end
@@ -65542,7 +65545,7 @@ run(function()
 			NextHit = 0
 			ResetSync()
 		end,
-		Tooltip = 'Legit - 33 hits per 10 seconds\nHigh - 34\nExtra High - 35\nMax - 100\nSlower swords scale to their own speed'
+		Tooltip = 'Legit - 33 hits per 10 seconds\nHigh - 34\nExtra High - 35\nMax - 36\nSlower swords scale to their own speed'
 	})
 	BackupHits = Killaura:CreateToggle({
 		Name = "Resend missed hits",
