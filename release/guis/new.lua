@@ -871,7 +871,17 @@ function vape:Load(skipgui, profile)
 			guiData.Categories.Main = nil
 		end
 
-		self.Profile = profile or guiData.Profile or 'default'
+		-- Pin the profile. shared.CryonicProfile wins, then the persisted choice,
+		-- then the fixed default. The previous fallback was 'default', so a missing
+		-- or unreadable gui.txt silently swapped the user onto an empty profile and
+		-- every saved setting appeared to reset.
+		self.Profile = profile or shared.CryonicProfile or guiData.Profile or 'Zoe'
+		-- Write the chosen profile back so the next launch starts on the same one
+		-- even if gui.txt is lost.
+		if guiData.Profile ~= self.Profile then
+			guiData.Profile = self.Profile
+			canSave = true
+		end
 		if self.ProfileLabel then
 			self.ProfileLabel.Text = #self.Profile > 10 and self.Profile:sub(1, 10)..'...' or self.Profile
 			self.ProfileLabel.Size = UDim2.fromOffset(getfontbounds(self.ProfileLabel.Text, self.ProfileLabel.TextSize, self.ProfileLabel.Font).X + 16, 24)
@@ -893,6 +903,21 @@ function vape:Load(skipgui, profile)
 	end
 	if not self.Categories.Profiles:GetValue(self.Profile) then
 		self.Categories.Profiles:ChangeValue(self.Profile, true)
+	end
+
+	-- Self-healing backup. The live profile is written on every save; this copy is
+	-- only read when the live file is missing or fails to parse, so a corrupt or
+	-- deleted profile restores instead of silently falling back to defaults.
+	local function backupPath(name, place)
+		return 'MeowClient/profiles/v4/'..name..place..'.backup.txt'
+	end
+	if not (isfile('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt')
+		and loadJson('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt')) then
+		local restored = isfile(backupPath(self.Profile, self.Place)) and loadJson(backupPath(self.Profile, self.Place))
+		if restored then
+			pcall(writefile, 'MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(restored))
+			self:CreateNotification('Cryonic', 'Restored '..self.Profile..' from backup.', 10, 'warning')
+		end
 	end
 
 	if isfile('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt') then
@@ -2581,8 +2606,11 @@ function vape:Save(newProfile)
 		module:Save(mainData.Legit)
 	end
 
+	local encoded = httpService:JSONEncode(mainData)
 	writefile('MeowClient/profiles/v4/'..game.GameId..'.gui.txt', httpService:JSONEncode(guiData))
-	writefile('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(mainData))
+	writefile('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt', encoded)
+	-- Keep a second copy so a truncated or deleted live file can be restored.
+	pcall(writefile, 'MeowClient/profiles/v4/'..self.Profile..self.Place..'.backup.txt', encoded)
 end
 
 function vape:SaveOptions(obj)
