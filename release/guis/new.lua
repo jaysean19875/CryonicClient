@@ -124,7 +124,7 @@ local assetWarningShown = false
 local function assetWarning()
 	if assetWarningShown then return end
 	assetWarningShown = true
-	warn('[MeowClient] Some local images could not be registered by your executor; continuing with available images and text logos.')
+	warn('[Cryonic] Some local images could not be registered by your executor; continuing with available images and text logos.')
 end
 getvapeasset = function(path)
 	if assetcache[path] ~= nil then return assetcache[path] end
@@ -730,7 +730,7 @@ function vape:BlurCheck()
 	if effect and not effect.Parent then self.BackgroundBlur, effect = nil, nil end
 	if enabled and not effect then
 		effect = Instance.new('BlurEffect')
-		effect.Name = 'MeowClientBackgroundBlur'
+		effect.Name = 'CryonicBackgroundBlur'
 		effect.Size = 18
 		effect.Enabled = false
 		effect.Parent = game:GetService('Lighting')
@@ -863,7 +863,7 @@ function vape:Load(skipgui, profile)
 		guiData = loadJson('MeowClient/profiles/v4/'..game.GameId..'.gui.txt')
 		if not guiData then
 			guiData = {Categories = {}}
-			self:CreateNotification('MeowClient', 'Failed to load GUI settings.', 10, 'alert')
+			self:CreateNotification('Cryonic', 'Failed to load GUI settings.', 10, 'alert')
 			canSave = false
 		end
 
@@ -899,7 +899,7 @@ function vape:Load(skipgui, profile)
 		local mainData = loadJson('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt')
 		if not mainData then
 			mainData = {Categories = {}, Modules = {}, Legit = {}}
-			self:CreateNotification('MeowClient', 'Failed to load '..self.Profile..' profile.', 10, 'alert')
+			self:CreateNotification('Cryonic', 'Failed to load '..self.Profile..' profile.', 10, 'alert')
 			canSave = false
 		end
 
@@ -1677,7 +1677,7 @@ function vape:LoadGUI()
 		})
 		Watermark = TextGUI:CreateToggle({
 			Name = 'Watermark',
-			Tooltip = 'Renders the MeowClient watermark',
+			Tooltip = 'Renders the Cryonic watermark',
 			Function = function()
 				vape:UpdateTextGUI()
 			end
@@ -1808,7 +1808,7 @@ function vape:LoadGUI()
 			fallback.Name = 'FallbackBrand'
 			fallback.BackgroundTransparency = 1
 			fallback.FontFace = uipallet.FontBold
-			fallback.Text = 'MeowClient'
+			fallback.Text = 'Cryonic'
 			fallback.TextColor3 = Color3.new(1, 1, 1)
 			fallback.TextScaled = true
 			fallback.Size = UDim2.fromScale(1, 1)
@@ -2652,7 +2652,7 @@ function vape:UpdateGUI()
 			local ok, err = xpcall(function()
 				vape:UpdateGUIQueue(vape.GUIColor.Hue, vape.GUIColor.Sat, vape.GUIColor.Value)
 			end, debug.traceback)
-			if not ok then warn('[MeowClient] GUI colour update failed: '..tostring(err)) end
+			if not ok then warn('[Cryonic] GUI colour update failed: '..tostring(err)) end
 		end
 	end)
 end
@@ -2665,7 +2665,7 @@ function vape:ColorComponent(component, hue, sat, val, isRainbow)
 		colorErrors[component] = nil
 	elseif colorErrors[component] ~= tostring(err) then
 		colorErrors[component] = tostring(err)
-		warn('[MeowClient] Could not colour '..tostring(component.Name or component.Type)..': '..tostring(err))
+		warn('[Cryonic] Could not colour '..tostring(component.Name or component.Type)..': '..tostring(err))
 	end
 end
 
@@ -5117,7 +5117,7 @@ components = {
 			fallback.Name = 'FallbackBrand'
 			fallback.BackgroundTransparency = 1
 			fallback.FontFace = uipallet.FontBold
-			fallback.Text = 'MeowClient'
+			fallback.Text = 'Cryonic'
 			fallback.TextColor3 = Color3.new(1, 1, 1)
 			fallback.TextScaled = true
 			fallback.Size = UDim2.fromScale(1, 1)
@@ -10205,7 +10205,7 @@ for _, name in {'Load', 'Save', 'Uninject'} do
 					for _, option in overlay.Options do
 						if option.Type == 'ColorSlider' then
 							local ok, err = pcall(option.SetValue, option, option.Hue, option.Sat, option.Value, option.Opacity)
-							if not ok then warn('[MeowClient] Could not apply overlay colour: '..tostring(err)) end
+							if not ok then warn('[Cryonic] Could not apply overlay colour: '..tostring(err)) end
 						end
 					end
 				end

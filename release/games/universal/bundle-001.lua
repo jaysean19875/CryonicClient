@@ -604,8 +604,8 @@ run(function()
 			if attempt < 3 then task.wait(attempt * 10) end
 		end
 		if tags.Active then
-			warn(hasCachedTags and '[MeowClient] Hosted chat tags unavailable; using the saved tag list.'
-				or '[MeowClient] Hosted chat tags unavailable and no saved tag list exists. Try again after the host rate limit clears.')
+			warn(hasCachedTags and '[Cryonic] Hosted chat tags unavailable; using the saved tag list.'
+				or '[Cryonic] Hosted chat tags unavailable and no saved tag list exists. Try again after the host rate limit clears.')
 		end
 	end))
 end)

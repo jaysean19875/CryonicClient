@@ -2118,7 +2118,7 @@ run(function()
      if NightmareEmote.Enabled then NightmareEmote:Toggle() end
     end)
     if not success then
-     warn('[MeowClient] Nightmare emote is unavailable: character animator or effect is not ready.')
+     warn('[Cryonic] Nightmare emote is unavailable: character animator or effect is not ready.')
      if NightmareEmote.Enabled then NightmareEmote:Toggle() end
     end
    else

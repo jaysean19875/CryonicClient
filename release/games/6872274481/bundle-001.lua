@@ -27,7 +27,7 @@ local run = function(func, timeout)
 		task.wait(0.2)
 	until tick() - started >= timeout
 
-	warn('[MeowClient] Skipped a BedWars module during startup: '..tostring(lastError))
+	warn('[Cryonic] Skipped a BedWars module during startup: '..tostring(lastError))
 end
 local cloneref = cloneref or function(obj)
 	return obj
@@ -993,7 +993,7 @@ local function scanDescendants(root, func, module)
 	for _, object in ipairs(descendants) do
 		local called, err = pcall(func, object)
 		if not called and shared.VapeDeveloper then
-			warn('[MeowClient] scanDescendants callback failed on '..tostring(object)..': '..tostring(err))
+			warn('[Cryonic] scanDescendants callback failed on '..tostring(object)..': '..tostring(err))
 		end
 	end
 end
@@ -1630,7 +1630,7 @@ run(function()
 		repeat task.wait() until upvalueAvailable(Knit.Start, 1) or tick() > upvalueDeadline
 		if not upvalueAvailable(Knit.Start, 1) then
 			
-			warn('[MeowClient] debug.getupvalue is unavailable here - modules that need it are disabled')
+			warn('[Cryonic] debug.getupvalue is unavailable here - modules that need it are disabled')
 			canDebug = false
 		end
 	end
@@ -1704,7 +1704,7 @@ run(function()
 		local ok, result = pcall(Flamework.resolveDependency, id)
 		if ok and result ~= nil then return result end
 		local name = id:match('@(%w+)$') or id
-		warn('[MeowClient] '..name..' is not built yet, looking for it again when it is used: '..tostring(result))
+		warn('[Cryonic] '..name..' is not built yet, looking for it again when it is used: '..tostring(result))
 		local info = {Id = id, Tries = 0, Next = 0}
 		local function real()
 			if info.Real then return info.Real end
@@ -2451,7 +2451,7 @@ run(function()
 			end
 		end
 		if remote == '' then
-			notif('MeowClient', 'Failed to grab remote ('..i..')', 10, 'alert')
+			notif('Cryonic', 'Failed to grab remote ('..i..')', 10, 'alert')
 		end
 		remotes[i] = remote
 	end
@@ -4977,7 +4977,7 @@ local runtimeLoaded, runtimeResult = xpcall(function()
     return registerAetherRuntimeBase(AetherRuntimeContext)
 end, debug and debug.traceback or tostring)
 if not runtimeLoaded or type(runtimeResult) ~= 'table' then
-    error('[MeowClient] AutoWin/Jade runtime failed: '..tostring(runtimeResult))
+    error('[Cryonic] AutoWin/Jade runtime failed: '..tostring(runtimeResult))
 end
 AetherMatchRuntime = runtimeResult
 
@@ -4995,7 +4995,7 @@ local function aetherPortSafe(label, fn, ...)
     return true, result
 end
 local function aetherPortNotify(text, duration, kind)
-    aetherPortSafe('notify', notif, 'MeowClient', text, duration or 3, kind)
+    aetherPortSafe('notify', notif, 'Cryonic', text, duration or 3, kind)
 end
 local function aetherPortRoot()
     local char = entitylib.character
@@ -8702,11 +8702,11 @@ run(function()
 					return
 				end
 				if vape.Modules.SilentAim and vape.Modules.SilentAim.Enabled then vape.Modules.SilentAim:Toggle() end
-				local binding = 'MeowClientProjectileIndicatorLock'
+				local binding = 'CryonicProjectileIndicatorLock'
 				runService:BindToRenderStep(binding, Enum.RenderPriority.Camera.Value + 1, function()
 					local ok, err = pcall(lockIndicator)
 					if not ok then releaseIndicator() end
-					if not ok and shared.VapeDeveloper then warn('[MeowClient] projectile indicator lock: '..tostring(err)) end
+					if not ok and shared.VapeDeveloper then warn('[Cryonic] projectile indicator lock: '..tostring(err)) end
 				end)
 				ProjectileAimbot:Clean(function()
 					runService:UnbindFromRenderStep(binding)
@@ -59622,7 +59622,7 @@ run(function()
      if NightmareEmote.Enabled then NightmareEmote:Toggle() end
     end)
     if not success then
-     warn('[MeowClient] Nightmare emote is unavailable: character animator or effect is not ready.')
+     warn('[Cryonic] Nightmare emote is unavailable: character animator or effect is not ready.')
      if NightmareEmote.Enabled then NightmareEmote:Toggle() end
     end
    else

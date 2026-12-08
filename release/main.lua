@@ -19,7 +19,7 @@ end
 local loadstring = shared.MeowClientCompile
 local outputWarning = warn
 local warn = function(...) if not shared.MeowClientCloset then outputWarning(...) end end
-local source = assert(loadstring(readfile('MeowClient/libraries/source.lua'), 'MeowClient source'))()
+local source = assert(loadstring(readfile('MeowClient/libraries/source.lua'), 'Cryonic source'))()
 source.Migrate()
 local loading = shared.MeowClientLoading
 if shared.MeowClientCloset then
@@ -27,10 +27,10 @@ if shared.MeowClientCloset then
  loading = nil
 elseif not loading or not loading.Active then
 	local screenOk, screen = pcall(function()
-		return assert(loadstring(source.Read('libraries/loading.lua'), 'MeowClient loading'))()(source)
+		return assert(loadstring(source.Read('libraries/loading.lua'), 'Cryonic loading'))()(source)
 	end)
 	if screenOk then loading = screen; shared.MeowClientLoading = screen
-	else warn('[MeowClient] Loading screen unavailable: '..tostring(screen)) end
+	else warn('[Cryonic] Loading screen unavailable: '..tostring(screen)) end
 end
 if loading then loading:Set('files', 1, 1) end
 for _, name in {'AetherTelemetry', 'AetherPanel'} do
@@ -65,7 +65,7 @@ local rawLoadstring = loadstring
 local loadstring = function(...)
 	local res, err = rawLoadstring(...)
 	if err and vape then
-		vape:CreateNotification('MeowClient', 'Failed to load : '..err, 30, 'alert')
+		vape:CreateNotification('Cryonic', 'Failed to load : '..err, 30, 'alert')
 	end
 	return res, err
 end
@@ -106,7 +106,7 @@ local DOWNLOAD_BATCH = 24
 local function toast(title, text, duration)
 	pcall(function()
 		starterGui:SetCore('SendNotification', {
-			Title = title or 'MeowClient',
+			Title = title or 'Cryonic',
 			Text = text or '',
 			Duration = duration or 6
 		})
@@ -204,8 +204,8 @@ local function reportMissing(folder, missing)
 	for _, name in ipairs(missing) do
 		table.insert(shown, name:match('([^/]+)%.lua$') or name)
 	end
-	warn('[MeowClient] '..folder..': could not load '..table.concat(missing, ', '))
-	toast('MeowClient', 'Could not load '..table.concat(shown, ', ')..'. The rest loaded normally.', 10)
+	warn('[Cryonic] '..folder..': could not load '..table.concat(missing, ', '))
+	toast('Cryonic', 'Could not load '..table.concat(shown, ', ')..'. The rest loaded normally.', 10)
 end
 
 local function fillMemory(text, folder, names, memory)
@@ -255,7 +255,7 @@ local function downloadParallel(folder, names, memory)
 			if ok then
 				bodies[idx] = body
 			elseif not memory[name] then
-				warn('[MeowClient] skipped '..folder..'/'..name..': '..tostring(body))
+				warn('[Cryonic] skipped '..folder..'/'..name..': '..tostring(body))
 			end
 			done += 1
 			if loading then loading:Source(folder, done, #names) end
@@ -360,11 +360,11 @@ local function buildPack(job)
 				rememberPackSource(folder, cached)
 				return
 			end
-			warn('[MeowClient] cached pack for '..folder..' does not compile: '..tostring(err))
+			warn('[Cryonic] cached pack for '..folder..' does not compile: '..tostring(err))
 		elseif packKeyOf(cached) == nil then
-			warn('[MeowClient] discarding pack cache '..folder..' written by an older loader')
+			warn('[Cryonic] discarding pack cache '..folder..' written by an older loader')
 		else
-			warn('[MeowClient] discarding stale pack cache '..folder..' (module list or release changed)')
+			warn('[Cryonic] discarding stale pack cache '..folder..' (module list or release changed)')
 		end
 		pcall(delfile, packPath)
 	end
@@ -389,7 +389,7 @@ local function buildPack(job)
 	job.Bodies = bodies
 	if lost > 0 then
 		job.Error = 'incomplete module download ('..(#names - lost)..'/'..#names..')'
-		warn('[MeowClient] '..folder..': '..job.Error)
+		warn('[Cryonic] '..folder..': '..job.Error)
 		return
 	end
 	reportMissing(folder, missing)
@@ -402,7 +402,7 @@ local function buildPack(job)
 	end
 	local chunk, err = compilePack(packed, folder)
 	if not chunk then
-		warn('[MeowClient] compile failed '..folder..': '..tostring(err))
+		warn('[Cryonic] compile failed '..folder..': '..tostring(err))
 		local kept, keptStored = {}, {}
 		for index = 1, #names do
 			local name, body = names[index], bodies[index]
@@ -412,7 +412,7 @@ local function buildPack(job)
 					table.insert(kept, fileMarker(name)..body)
 					table.insert(keptStored, fileMarker(name)..(memory[name] and MEMORY_STUB..name or body))
 				else
-					warn('[MeowClient] skipping '..folder..'/'..name..': '..tostring(oneErr))
+					warn('[Cryonic] skipping '..folder..'/'..name..': '..tostring(oneErr))
 				end
 			elseif memory[name] then
 				table.insert(keptStored, fileMarker(name)..MEMORY_STUB..name)
@@ -424,7 +424,7 @@ local function buildPack(job)
 		if not packLooksValid(packed) then return end
 		chunk, err = compilePack(packed, folder)
 		if not chunk then
-			warn('[MeowClient] compile failed '..folder..' after skipping broken modules: '..tostring(err))
+			warn('[Cryonic] compile failed '..folder..' after skipping broken modules: '..tostring(err))
 			return
 		end
 	end
@@ -442,7 +442,7 @@ local function preparePack(folder)
 		local ok, err = pcall(buildPack, job)
 		if not ok then
 			job.Error = tostring(err)
-			warn('[MeowClient] pack preparation failed '..folder..': '..tostring(err))
+			warn('[Cryonic] pack preparation failed '..folder..': '..tostring(err))
 		end
 		job.Ready = true
 		if loading and not loading.Sources[folder] then loading:Source(folder, 1, 1) end
@@ -460,7 +460,7 @@ local function runPack(job)
 		if ok then
 			return true
 		end
-		warn('[MeowClient] pack run failed '..job.Folder..': '..tostring(result))
+		warn('[Cryonic] pack run failed '..job.Folder..': '..tostring(result))
 		job.Error = job.Error or tostring(result)
 		return false, result
 	end
@@ -475,14 +475,14 @@ local function runPack(job)
 						ran += 1
 					end
 				else
-					warn('[MeowClient] compile failed '..job.Folder..'/'..name..': '..tostring(oneErr))
+					warn('[Cryonic] compile failed '..job.Folder..'/'..name..': '..tostring(oneErr))
 				end
 				if loading then loading:EnterFile(job.Folder, name) end
 			end
 		end
 	else
 		local reason = job.Error or 'no module sources'
-		warn('[MeowClient] '..job.Folder..' modules unavailable: '..reason)
+		warn('[Cryonic] '..job.Folder..' modules unavailable: '..reason)
 		return false, reason
 	end
 	if loading then loading:EndPack(job.Folder) end
@@ -585,10 +585,10 @@ local function finishLoading()
 		end)
 	end
 	if not loaded then
-		warn('[MeowClient] config load failed: '..tostring(loadError))
+		warn('[Cryonic] config load failed: '..tostring(loadError))
 		report('startup', 'config_load', loadError)
 		pcall(function()
-			vape:CreateNotification('MeowClient', 'Your config could not be loaded, so changes will not be saved this session: '..tostring(loadError):sub(1, 120), 20, 'alert')
+			vape:CreateNotification('Cryonic', 'Your config could not be loaded, so changes will not be saved this session: '..tostring(loadError):sub(1, 120), 20, 'alert')
 		end)
 	end
 	task.spawn(function()
@@ -619,7 +619,7 @@ local players = game:GetService('Players')
 while not players.LocalPlayer do players:GetPropertyChangedSignal('LocalPlayer'):Wait() end
 players.LocalPlayer:WaitForChild('PlayerGui')
 shared.vapereload = true
-assert(loadstring(readfile('MeowClient/init.lua'), 'MeowClient loader'))({Closet = __MEOW_CLOSET__})]]
+assert(loadstring(readfile('MeowClient/init.lua'), 'Cryonic loader'))({Closet = __MEOW_CLOSET__})]]
 			teleportScript = teleportScript:gsub('__MEOW_CLOSET__', tostring(shared.MeowClientCloset == true))
 			if shared.VapeDeveloper then
 				teleportScript = 'shared.VapeDeveloper = true\n'..teleportScript
@@ -640,7 +640,7 @@ assert(loadstring(readfile('MeowClient/init.lua'), 'MeowClient loader'))({Closet
 	if vape.PromptChangelog then pcall(vape.PromptChangelog, vape) end
 	if trail then trail.Detail = nil end
 	local bind = table.concat(vape.GUIBind and vape.GUIBind.Keys or vape.Keybind or {'RightShift'}, ' + '):upper()
-	local msg = vape.VapeButton and 'Press the MeowClient button to open GUI' or 'Press '..bind..' to open GUI'
+	local msg = vape.VapeButton and 'Press the Cryonic button to open GUI' or 'Press '..bind..' to open GUI'
 	if vape.CreateNotification then
 		pcall(function()
 			vape:CreateNotification('Finished Loading', msg, 4)
@@ -662,7 +662,7 @@ assert(loadstring(readfile('MeowClient/init.lua'), 'MeowClient loader'))({Closet
 					return
 				end
 				pcall(function()
-					vape:CreateNotification('MeowClient', text, 10, 'info')
+					vape:CreateNotification('Cryonic', text, 10, 'info')
 				end)
 			end)
 		end
@@ -679,9 +679,9 @@ if not isfolder('MeowClient/assets/'..gui) then
 end
 if shared.vape then
 	local previous = shared.vape
-	assert(previous.SafeUninjectVersion == 1, '[MeowClient] Restart Roblox once to load the safe uninject update. The running instance still has the old cleanup code.')
+	assert(previous.SafeUninjectVersion == 1, '[Cryonic] Restart Roblox once to load the safe uninject update. The running instance still has the old cleanup code.')
 	local ok, err = pcall(previous.Uninject, previous)
-	if not ok then error('[MeowClient] Cleanup failed; reload stopped: '..tostring(err), 0) end
+	if not ok then error('[Cryonic] Cleanup failed; reload stopped: '..tostring(err), 0) end
 end
 local universalJob, placeJob, place
 if not shared.VapeIndependent then
@@ -706,7 +706,7 @@ end
 if trail and trail.Crashed and not trail.Reported then
 	trail.Reported = true
 	report('startup', 'unfinished', 'the last launch stopped at: '..tostring(trail.Crashed))
-	toast('MeowClient', 'The last launch did not finish (stopped at '..tostring(trail.Crashed)..'). This launch records each step so the cause can be found.', 12)
+	toast('Cryonic', 'The last launch did not finish (stopped at '..tostring(trail.Crashed)..'). This launch records each step so the cause can be found.', 12)
 end
 mark('gui compile')
 -- Developer entrypoints must load their own GUI instead of the installed Aether cache.
@@ -715,8 +715,8 @@ if developerSourceRoot and developerSourceRoot:sub(-1) ~= '/' then developerSour
 shared.MascotV4SourceRoot = developerSourceRoot
 local guiPath = (developerSourceRoot or 'MeowClient/')..'guis/'..gui..'.lua'
 if developerSourceRoot then
-	assert(isfile(guiPath), '[MeowClient] Missing local GUI: '..guiPath..'. Copy the complete MeowClient folder into your executor workspace.')
-	assert(isfile(developerSourceRoot..'assets/new/MeowClient logo.png'), '[MeowClient] Missing assets/new/MeowClient logo.png in the local source folder.')
+	assert(isfile(guiPath), '[Cryonic] Missing local GUI: '..guiPath..'. Copy the complete MeowClient folder into your executor workspace.')
+	assert(isfile(developerSourceRoot..'assets/new/MeowClient logo.png'), '[Cryonic] Missing assets/new/MeowClient logo.png in the local source folder.')
 end
 local guiChunk, guiErr = loadstring(downloadFile(guiPath), 'gui')
 if not guiChunk and not developerSourceRoot then
@@ -730,10 +730,10 @@ if not guiChunk and not developerSourceRoot then
 	if not guiChunk then
 		pcall(delfile, 'MeowClient/profiles/contents.index.json')
 		report('gui', 'compile', guiErr)
-		error('[MeowClient] The '..tostring(gui)..' frontend failed to compile: '..tostring(guiErr))
+		error('[Cryonic] The '..tostring(gui)..' frontend failed to compile: '..tostring(guiErr))
 	end
 end
-if not guiChunk then error('[MeowClient] Local GUI failed to compile: '..tostring(guiErr), 0) end
+if not guiChunk then error('[Cryonic] Local GUI failed to compile: '..tostring(guiErr), 0) end
 mark('waiting for game')
 waitForGame()
 if tostring(resolvePlace()) == '6872274481' then
@@ -753,7 +753,7 @@ end)
 mark('gui')
 vape = guiChunk(license)
 if type(vape) ~= 'table' then
-	error('[MeowClient] The '..tostring(gui)..' frontend did not return a controller')
+	error('[Cryonic] The '..tostring(gui)..' frontend did not return a controller')
 end
 if loading then loading:Set('gui', 1, 1) end
 if type(vape.Clean) ~= 'function' or type(vape.Remove) ~= 'function' then
@@ -814,7 +814,7 @@ if not shared.VapeIndependent then
 	end
 	mark('pack universal')
 	if not runPack(universalJob) then
-		warn('[MeowClient] universal modules are unavailable')
+		warn('[Cryonic] universal modules are unavailable')
 		report('pack', 'universal', universalJob.Error or 'universal modules are unavailable')
 	end
 	vape.Place = place
@@ -825,12 +825,12 @@ if not shared.VapeIndependent then
 	if not placeRan then
 		local reason = tostring(placeError or placeJob.Error or 'unknown error')
 		if placeJob.Error == 'no files.txt' then
-			warn('[MeowClient] No game module for '..tostring(game.PlaceId)..' -> '..tostring(place))
-			toast('MeowClient', 'No game pack for '..tostring(game.PlaceId)..'. Universal only.', 8)
+			warn('[Cryonic] No game module for '..tostring(game.PlaceId)..' -> '..tostring(place))
+			toast('Cryonic', 'No game pack for '..tostring(game.PlaceId)..'. Universal only.', 8)
 		else
-			warn('[MeowClient] game pack '..tostring(place)..' (place '..tostring(game.PlaceId)..') failed: '..reason)
+			warn('[Cryonic] game pack '..tostring(place)..' (place '..tostring(game.PlaceId)..') failed: '..reason)
 			report('pack', tostring(place), reason)
-			toast('MeowClient', 'The game pack for '..tostring(place)..' failed to start: '..(reason:match('^[^\n]*') or reason):sub(1, 140)..'. Universal only.', 15)
+			toast('Cryonic', 'The game pack for '..tostring(place)..' failed to start: '..(reason:match('^[^\n]*') or reason):sub(1, 140)..'. Universal only.', 15)
 		end
 	end
 	if superseded() then return end
@@ -884,10 +884,10 @@ end)
 		table.sort(files)
 		local failed = {}
 		local function fail(name, err)
-			warn('[MeowClient] custom module '..tostring(name)..' failed: '..tostring(err))
+			warn('[Cryonic] custom module '..tostring(name)..' failed: '..tostring(err))
 			if not failed[name] then
 				failed[name] = true
-				toast('MeowClient', 'Custom module '..tostring(name)..' failed to load. See the console.', 8)
+				toast('Cryonic', 'Custom module '..tostring(name)..' failed to load. See the console.', 8)
 			end
 		end
 		for _, path in files do
@@ -958,7 +958,7 @@ end
 
 -- Serialize the complete launch, including yielding uninject callbacks.
 if shared.MascotV4MainLaunching then
-	if not shared.MeowClientCloset then warn("[MeowClient] A launch is already running; wait for it to finish.") end
+	if not shared.MeowClientCloset then warn("[Cryonic] A launch is already running; wait for it to finish.") end
 	return
 end
 shared.MascotV4MainLaunching = true

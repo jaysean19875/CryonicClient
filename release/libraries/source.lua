@@ -6,7 +6,7 @@ source.Base = type(base) == 'string' and base:match('^https://') and base:gsub('
 local function relative(path)
 	path = path:gsub('\\', '/'):gsub('^MeowClient/', '')
 	path = path:gsub('^MascotV4/', '')
-	assert(not path:find('..', 1, true) and path:sub(1, 1) ~= '/' and not path:find(':', 1, true), 'Invalid MeowClient source path')
+	assert(not path:find('..', 1, true) and path:sub(1, 1) ~= '/' and not path:find(':', 1, true), 'Invalid Cryonic source path')
 	return path
 end
 
@@ -21,7 +21,7 @@ end
 local requests = shared.MeowClientHttpState or {Next = 0, Failures = 0}
 shared.MeowClientHttpState = requests
 function source.Fetch(path)
-	assert(source.Base, 'Missing MeowClient file: '..path..'. Install the complete client or set shared.MascotV4SourceUrl to your hosted build URL.')
+	assert(source.Base, 'Missing Cryonic file: '..path..'. Install the complete client or set shared.MascotV4SourceUrl to your hosted build URL.')
 	local encoded = relative(path):gsub('[^%w%-%._~/]', function(char) return string.format('%%%02X', char:byte()) end)
 	local loading = shared.MeowClientLoading
 	if loading and loading.Active and loading.Status then loading:Status('Downloading', path) end
@@ -138,14 +138,14 @@ function source.Download(rel, hash)
 	for attempt = 1, 3 do
 		local ok, body = pcall(function()
 			local value = source.Fetch(rel)
-			assert(not hash or source.Hash(value) == hash, 'MeowClient download failed verification: '..rel)
+			assert(not hash or source.Hash(value) == hash, 'Cryonic download failed verification: '..rel)
 			return value
 		end)
 		if ok then return body end
 		failure = body
 		if attempt < 3 then task.wait(attempt * 5) end
 	end
-	error('MeowClient download failed after 3 attempts: '..rel..'\n'..tostring(failure), 0)
+	error('Cryonic download failed after 3 attempts: '..rel..'\n'..tostring(failure), 0)
 end
 local function unpackBundle(bundle)
 	if loadedBundles[bundle.path] then return loadedBundles[bundle.path] end
@@ -163,8 +163,8 @@ local function unpackBundle(bundle)
 			source.Ensure(path:match('^(.*)/[^/]+$'))
 			writefile(path, body)
 		end
-		local data = assert(loadstring(body, 'MeowClient download bundle'))()
-		assert(type(data) == 'table', 'Invalid MeowClient download bundle')
+		local data = assert(loadstring(body, 'Cryonic download bundle'))()
+		assert(type(data) == 'table', 'Invalid Cryonic download bundle')
 		return data
 	end)
 	pendingBundles[bundle.path] = nil
@@ -211,7 +211,7 @@ function source.Read(path)
         if bundle and bundleUse[bundle.path] == nil then source.PlanDownloads({rel}) end
 		if bundle and bundleUse[bundle.path] ~= false then
 			body = unpackBundle(bundle)[rel]
-			assert(type(body) == 'string' and source.Hash(body) == entry[3], 'MeowClient bundled file failed verification: '..rel)
+			assert(type(body) == 'string' and source.Hash(body) == entry[3], 'Cryonic bundled file failed verification: '..rel)
 			local loading = shared.MeowClientLoading
 			if loading and loading.Active and loading.Status then loading:Status('Installing', rel) end
 		else body = source.Download(rel, entry and entry[3]) end

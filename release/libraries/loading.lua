@@ -167,7 +167,7 @@ return function(source)
 			fallbackLogo.Name = 'FallbackLogo'
 			fallbackLogo.BackgroundTransparency = 1
 			fallbackLogo.Font = Enum.Font.GothamBold
-			fallbackLogo.Text = 'MeowClient'
+			fallbackLogo.Text = 'Cryonic'
 			fallbackLogo.TextColor3 = Color3.new(1, 1, 1)
 			fallbackLogo.TextScaled = true
 			fallbackLogo.TextTransparency = 1
@@ -201,13 +201,13 @@ return function(source)
 		status.TextXAlignment = Enum.TextXAlignment.Center
 		status.TextTruncate = Enum.TextTruncate.AtEnd
 		status.RichText = false
-		status.Text = 'Preparing MeowClient...'
+		status.Text = 'Preparing Cryonic...'
 		status.Parent = center
 		gui.Parent = parent
 		connection = services.RenderStepped:Connect(function(dt) loading:Step(dt) end)
 	end)
 	if not ok then
-		warn('[MeowClient] Loading screen unavailable: '..tostring(err))
+		warn('[Cryonic] Loading screen unavailable: '..tostring(err))
 		loading:Destroy()
 	end
 	return loading
