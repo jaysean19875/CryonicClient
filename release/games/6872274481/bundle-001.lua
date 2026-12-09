@@ -65018,11 +65018,12 @@ run(function()
 	
 				local Attacked, SwingOnly, AttackedPool = {}, {}, {}
 				local LastHit, ProjectileIndex = 0, 1
-				-- Persists across frames so each cooldown cycle resumes where the last
-				-- left off. The server accepts one SwordHit per 0.289s, so rotating the
-				-- starting index is what shares that budget across every target instead
-				-- of the nearest one taking all of it.
-				local RoundRobinIndex: number = 0
+				-- The entity served by the previous sweep, tracked by identity. The server
+				-- accepts one SwordHit per 0.289s, so rotating in a deterministic circle
+				-- is what shares that budget across every target. Holding the entity
+				-- rather than an array index keeps the rotation correct when a target
+				-- dies or leaves range mid-fight.
+				local LastServedEntity: any = nil
 				(function()
 					repeat
 						if vape.ThreadFix then
@@ -65162,16 +65163,29 @@ run(function()
 								-- index and takes exactly one hit, so every target gets its turn and
 								-- N players all take damage, spread one server-slot apart.
 								local BatchCount: number = #Attacked
+								-- Start after whoever was hit last time, found by identity rather than
+								-- by a saved array index. A saved index silently points at a
+								-- different entity whenever a target dies or moves out of range, so
+								-- the rotation skipped people - which is what made it inconsistent.
 								local startIndex: number = 1
-								if BatchCount > 1 then
-									RoundRobinIndex = (RoundRobinIndex % BatchCount) + 1
-									startIndex = RoundRobinIndex
+								if BatchCount > 1 and LastServedEntity then
+									for index = 1, BatchCount do
+										if Attacked[index].Entity == LastServedEntity then
+											startIndex = (index % BatchCount) + 1
+											break
+										end
+									end
 								end
 								-- The server accepts one SwordHit per 0.289s, so only one target
 								-- may actually send per cooldown cycle. The rotated start index
-								-- decides which one it is; this flag stops the rest of the pass
-								-- once that hit is away instead of queueing them all and having
-								-- the server reject every one after the first.
+								-- decides which one tries first; this flag stops the rest of the
+								-- pass once that hit is away instead of queueing them all and
+								-- having the server reject every one after the first.
+								--
+								-- The index is advanced only AFTER a hit really goes out. Advancing
+								-- it up front burned a whole cooldown slot every time the rotated
+								-- target failed a check (dead, out of range, behind a wall), which
+								-- is what made the aura feel inconsistent.
 								local SentThisCycle: boolean = false
 								for offset = 0, BatchCount - 1 do
 									if SentThisCycle then break end
@@ -65257,17 +65271,25 @@ run(function()
 									if tick() >= Deadline then
 										local CurrentRoot: BasePart? = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart
 										if not Entity.isAlive or CurrentRoot ~= Root or not IsCombatTarget(v) then
-											continue
+											-- break, not continue. With round robin only the rotated
+											-- target can send this cycle, so moving on to the next one
+											-- just burns the cooldown without firing. Leaving the loop
+											-- lets the next pass retry from the same index.
+											break
 										end
 										local ActualRoot: BasePart? = v.Character.PrimaryPart
 										if not ActualRoot then
-											continue
+											break
 										end
 										SendPosition = store.rootpart and store.rootpart.Position or CurrentRoot.Position
 										UpdateSelfReference(os.clock(), SendPosition)
 										Delta = v.RootPart.Position - CurrentRoot.Position
 										local TargetPosition, ServerDistance = GetTargetState(ActualRoot.Position, v.RootPart.AssemblyLinearVelocity)
 										local Flat: Vector3 = Delta * FlatScale
+										-- Out of range or outside the angle: try the next candidate
+										-- rather than dropping the cycle. The rotated target can drift
+										-- out of reach mid-fight, and burning the cooldown on it is
+										-- what made the aura seem to skip hits at random.
 										if ServerDistance > RangeLimit or AngleSlider.Value < 360 and Flat.Magnitude > 0.001 and math.acos(math.clamp((CurrentRoot.CFrame.LookVector * FlatScale):Dot(Flat.Unit), -1, 1)) > (math.rad(AngleSlider.Value) / 2) then
 											continue
 										end
@@ -65307,6 +65329,12 @@ run(function()
 											LogSend()
 											AttackRemote:Fire(nil, Payload)
 											SentThisCycle = true
+											-- Only now does this target count as served. Advancing the
+											-- rotation here rather than up front is what keeps it
+											-- consistent when an earlier target turns out to be invalid.
+											if BatchCount > 1 then
+												LastServedEntity = v
+											end
 											if not getTinkerMount() then
 												bedwars.swordSound(SwordMeta, Sword.itemSkin)
 											end
