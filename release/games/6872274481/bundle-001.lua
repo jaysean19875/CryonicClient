@@ -65018,6 +65018,11 @@ run(function()
 	
 				local Attacked, SwingOnly, AttackedPool = {}, {}, {}
 				local LastHit, ProjectileIndex = 0, 1
+				-- Persists across frames so each cooldown cycle resumes where the last
+				-- left off. The server accepts one SwordHit per 0.289s, so rotating the
+				-- starting index is what shares that budget across every target instead
+				-- of the nearest one taking all of it.
+				local RoundRobinIndex: number = 0
 				(function()
 					repeat
 						if vape.ThreadFix then
@@ -65151,13 +65156,26 @@ run(function()
 								end
 	
 								local ServerNow: number? = nil
-								-- One sweep of hits per cooldown, shared by the whole batch.
-								-- The first target computes and stamps the deadline; the rest reuse
-								-- it so they are not blocked by the NextHit the first hit advanced.
-								-- Cleared at the end of the pass so the next tick starts fresh.
-								local BatchDeadline: number? = nil
-								local BatchSwept: boolean = false
-								for _, Target: any in Attacked do
+								-- Round robin across the batch. The server accepts one SwordHit per
+								-- 0.289s, so firing the whole list in one tick just gets all but the
+								-- first rejected. Instead each cooldown cycle starts at a different
+								-- index and takes exactly one hit, so every target gets its turn and
+								-- N players all take damage, spread one server-slot apart.
+								local BatchCount: number = #Attacked
+								local startIndex: number = 1
+								if BatchCount > 1 then
+									RoundRobinIndex = (RoundRobinIndex % BatchCount) + 1
+									startIndex = RoundRobinIndex
+								end
+								-- The server accepts one SwordHit per 0.289s, so only one target
+								-- may actually send per cooldown cycle. The rotated start index
+								-- decides which one it is; this flag stops the rest of the pass
+								-- once that hit is away instead of queueing them all and having
+								-- the server reject every one after the first.
+								local SentThisCycle: boolean = false
+								for offset = 0, BatchCount - 1 do
+									if SentThisCycle then break end
+									local Target: any = Attacked[((startIndex - 1 + offset) % BatchCount) + 1]
 									local v: any = Target.Entity
 									local Delta: Vector3 = Target.Delta
 									TargetInfo.Targets[v] = tick() + 1
@@ -65226,24 +65244,15 @@ run(function()
 										local Offset: number = tick() - ServerNow + Last - ServerSync.Transit
 										Deadline = math.max(LastHit + 0.05, Offset + Mode.Sync[1] * Scale, tick() + GameCooldown)
 									else
-										-- Once this tick's sweep is open, every remaining target reuses the
-										-- deadline that opened it. Recomputing here read the NextHit that
-										-- the first hit had already advanced, so targets 2..N always saw a
-										-- future deadline and were skipped - Max Targets could never
-										-- exceed one hit per tick no matter what the slider said.
-										if not BatchDeadline then
-											BatchDeadline = math.max(NextHit, LastHit + GapMin, tick() + GameCooldown)
-										end
-										Deadline = BatchDeadline
+										Deadline = math.max(NextHit, LastHit + GapMin, tick() + GameCooldown)
 									end
 									local Remaining: number = Deadline - tick()
 									if Remaining > 0 then
-										-- Not ready yet. Skip this target's hit but keep walking the
-										-- list: break stops after the first target so Max Targets
-										-- could never exceed one hit per tick, and nothing is
-										-- re-evaluated because the deadline test below is skipped.
+										-- Not ready. Round robin means only one target fires per
+										-- cooldown, so there is nothing later in the list worth
+										-- checking - just stop this pass.
 										ServerNow = nil
-										continue
+										break
 									end
 									if tick() >= Deadline then
 										local CurrentRoot: BasePart? = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart
@@ -65271,14 +65280,8 @@ run(function()
 										store.attackReach = (Delta.Magnitude * 100) // 1 / 100
 										store.attackReachUpdate = tick() + 1
 										local Now: number = tick()
-										-- Advance the schedule exactly once per sweep. Doing it per hit
-										-- pushed NextHit past the deadline for every target after the
-										-- first, which is what capped Max Targets at one hit per tick.
-										if not BatchSwept then
-											BatchSwept = true
-											NextHit = math.max(Now + Spacing, NextHit + Spacing)
-											LastHit = Now
-										end
+										NextHit = math.max(Now + Spacing, NextHit + Spacing)
+										LastHit = Now
 										if Hit then
 											table.insert(ServerSync.Log, ServerNow)
 											ServerSync.From[ServerNow] = SyncFrom
@@ -65303,6 +65306,7 @@ run(function()
 											}
 											LogSend()
 											AttackRemote:Fire(nil, Payload)
+											SentThisCycle = true
 											if not getTinkerMount() then
 												bedwars.swordSound(SwordMeta, Sword.itemSkin)
 											end
