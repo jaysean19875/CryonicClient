@@ -65128,8 +65128,11 @@ run(function()
 									Target.Hittable = Hittable
 									Target.Check = Hittable and BoxAttackColor or BoxSwingColor
 									table.insert(Hittable and Attacked or SwingOnly, Target)
-									-- Only a hittable target fills the quota; swing-only stand-ins must not steal a slot.
-									if Hittable and #Attacked >= MaxTargets.Value then
+									-- Both lists count toward the cap. Checking only Attacked let
+									-- swing-only stand-ins keep filling SwingOnly past the limit,
+									-- so the batch handed to the attack loop was larger than the
+									-- Max Targets setting.
+									if #Attacked + #SwingOnly >= MaxTargets.Value then
 										break
 									end
 								end
@@ -65142,6 +65145,10 @@ run(function()
 								end
 	
 								local ServerNow: number? = nil
+								-- One sweep of hits per cooldown. Every target in the batch rides
+								-- the same sweep: NextHit/LastHit advance once, so the remaining
+								-- targets in this pass still pass the deadline test.
+								local BatchSwept: boolean = false
 								for _, Target: any in Attacked do
 									local v: any = Target.Entity
 									local Delta: Vector3 = Target.Delta
@@ -65215,11 +65222,12 @@ run(function()
 									end
 									local Remaining: number = Deadline - tick()
 									if Remaining > 0 then
-										-- The deadline is shared by every target this frame, so once it
-										-- is not ready nothing can fire - leave the loop rather than
-										-- skipping only this target, which starved the others.
+										-- Not ready yet. Skip this target's hit but keep walking the
+										-- list: break stops after the first target so Max Targets
+										-- could never exceed one hit per tick, and nothing is
+										-- re-evaluated because the deadline test below is skipped.
 										ServerNow = nil
-										break
+										continue
 									end
 									if tick() >= Deadline then
 										local CurrentRoot: BasePart? = LocalPlayer.Character and LocalPlayer.Character.PrimaryPart
@@ -65247,8 +65255,15 @@ run(function()
 										store.attackReach = (Delta.Magnitude * 100) // 1 / 100
 										store.attackReachUpdate = tick() + 1
 										local Now: number = tick()
-										NextHit = math.max(Now + Spacing, NextHit + Spacing)
-										LastHit = Now
+										-- Advance the schedule once per sweep, not once per target.
+										-- Advancing per hit pushed NextHit past the deadline for
+										-- every target after the first, so a Max Targets setting
+										-- above 1 never actually sent more than one hit per tick.
+										if not BatchSwept then
+											BatchSwept = true
+											NextHit = math.max(Now + Spacing, NextHit + Spacing)
+											LastHit = Now
+										end
 										if Hit then
 											table.insert(ServerSync.Log, ServerNow)
 											ServerSync.From[ServerNow] = SyncFrom
