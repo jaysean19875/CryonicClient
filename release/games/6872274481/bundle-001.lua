@@ -8559,11 +8559,17 @@ run(function()
 					ent.HipHeight, ent.Jumping and 42.6 or nil, store.airRay, airborne,
 					root.Position, root, nil, true, partAim
 				)
-				if ok and aimPoint and travelTime then return aimPoint, travelTime end
+				-- travelTime must be a number. The solver returns nil for it on its
+				-- fallback path, and treating that as a hit is what made the aimbot
+				-- drop every target instead of aiming.
+				if ok and typeof(aimPoint) == 'Vector3' and type(travelTime) == 'number' then
+					return aimPoint, travelTime
+				end
 			end
 
 			local aimPoint, travelTime = solve(targetPosition)
-			if not aimPoint or travelTime > (tonumber(launch and launch.deltaT) or tonumber(meta.lifetimeSec) or 7) then return end
+			local lifetime = tonumber(launch and launch.deltaT) or tonumber(meta.lifetimeSec) or 7
+			if not aimPoint or travelTime > lifetime then return end
 
 			if Horizontal.Value ~= 1 or Vertical.Value ~= 1 then
 				local rise = (targetVelocity.Y * travelTime) - (playerGravity * travelTime * travelTime * 0.5)
@@ -59552,9 +59558,9 @@ run(function()
 
 	Range = Nuker:CreateSlider({
 		Name = 'Range',
-		Min = 30,
-		Max = 350,
-		Default = 350,
+		Min = 0,
+		Max = 30,
+		Default = 30,
 		Suffix = ' studs',
 		Tooltip = 'How far away an enemy bed can be broken from'
 	})
@@ -75273,36 +75279,64 @@ run(function()
 end)
 
 
---@aether-file Utility/ProfilerToggle.lua
+--@aether-file Utility/StutterWatch.lua
 run(function()
-	-- The client ships a profiler but nothing could turn it on, so frame drops had
-	-- to be guessed at. This exposes it: enable, wait for a stutter, then call
-	-- shared.CryonicProfilerReport() in the executor console to see which calls
-	-- are eating frame time.
-	local ProfilerToggle
+	-- Intermittent frame drops were being guessed at. This watches real frame times
+	-- and, when a hitch happens, dumps what was running during it. Enable it, play
+	-- until it stutters, then read the console - no manual call needed.
+	local StutterWatch
+	local HITCH_MS = 22        -- ~45fps or worse
+	local COOLDOWN = 2         -- seconds between reports, so one hitch is not spammed
 
-	ProfilerToggle = vape.Categories.Utility:CreateModule({
-		Name = 'Profiler',
+	StutterWatch = vape.Categories.Utility:CreateModule({
+		Name = 'Stutter watch',
 		Function = function(callback)
 			local profiler = shared.AetherProfiler
-			if type(profiler) ~= 'table' then return end
-			profiler.Enabled = callback
-			if callback then
-				shared.CryonicProfilerReport = function(since)
-					local rows = profiler.Collect and profiler.Collect() or {}
-					table.sort(rows, function(a, b) return (a.Time or 0) > (b.Time or 0) end)
-					print('--- Cryonic: slowest calls ---')
-					for index = 1, math.min(#rows, 15) do
-						local row = rows[index]
-						print(string.format('%.1fms  %dx  alloc=%d  %s',
-							(row.Time or 0) * 1000, row.Calls or 0, row.Alloc or 0, tostring(row.Key)))
-					end
-					return rows
-				end
-			else
-				shared.CryonicProfilerReport = nil
+			local runService = game:GetService('RunService')
+			StutterWatch:Clean(function() end)
+
+			if not callback then
+				shared.CryonicStutterLog = nil
+				return
 			end
+
+			local log = {}
+			shared.CryonicStutterLog = log
+			local last = os.clock()
+			local reported = false
+			local reports = 0
+
+			StutterWatch:Clean(runService.Heartbeat:Connect(function()
+				local now = os.clock()
+				local delta = now - last
+				last = now
+				reported = false
+				if delta * 1000 < HITCH_MS then return end
+				if #log > 0 and now - log[#log].At < COOLDOWN then return end
+				if reports >= 40 then return end
+				reports += 1
+
+				local entry = {
+					At = now,
+					FrameMs = delta * 1000,
+					Rows = {},
+				}
+				if profiler and profiler.Enabled and profiler.Collect then
+					local rows = profiler.Collect()
+					table.sort(rows, function(a, b) return (a.Time or 0) > (b.Time or 0) end)
+					for index = 1, math.min(#rows, 8) do
+						local row = rows[index]
+						entry.Rows[index] = string.format('%.1fms %dx %s',
+							(row.Time or 0) * 1000, row.Calls or 0, tostring(row.Key))
+					end
+				end
+				table.insert(log, entry)
+				if #log > 40 then table.remove(log, 1) end
+
+				print(string.format('[Cryonic] hitch %.0fms (#%d) - run shared.CryonicStutterLog for detail',
+					entry.FrameMs, reports))
+			end))
 		end,
-		Tooltip = 'Records frame cost per call. Run shared.CryonicProfilerReport() after a stutter'
+		Tooltip = 'Logs every frame hitch with the calls that were running. Read shared.CryonicStutterLog'
 	})
 end)

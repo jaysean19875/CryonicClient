@@ -1559,7 +1559,12 @@ Prediction.SolveTrajectory = function(Origin, ProjectileSpeed, Gravity, TargetPo
         if Strict then
             return nil
         end
-        return TargetPosition, TargetPosition
+        -- Contract is (aimPoint, impact, travelTime). This branch used to return
+        -- TargetPosition for both of the first two slots and nothing at all for the
+        -- third, so every caller that took travelTime got nil and every caller that
+        -- compared it against a number threw. Return a plain aim point and let the
+        -- travel time stay nil rather than substituting a Vector3 for it.
+        return TargetPosition, TargetPosition, nil
     end
     if not ValidVector(TargetRootPosition) then
         TargetRootPosition = TargetPosition
