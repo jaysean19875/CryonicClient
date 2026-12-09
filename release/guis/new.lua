@@ -872,11 +872,22 @@ function vape:Load(skipgui, profile)
 		end
 
 		-- Pin the profile. shared.CryonicProfile wins, then the persisted choice,
-		-- then the fixed default. The previous fallback was 'default', so a missing
-		-- or unreadable gui.txt silently swapped the user onto an empty profile and
-		-- every saved setting appeared to reset. The default name must stay in sync
-		-- with the seeded file in init.lua or a fresh install loads nothing.
-		self.Profile = profile or shared.CryonicProfile or guiData.Profile or 'Zoe'
+		-- then the fixed default. The default name must stay in sync with the
+		-- seeded file in init.lua or a fresh install loads nothing.
+		local PINNED_PROFILE = 'Zoe'
+		local chosen = profile or shared.CryonicProfile or guiData.Profile or PINNED_PROFILE
+		-- guiData.Profile could hold a profile the user never picked, because the
+		-- old 'default' fallback got persisted back into gui.txt. If the stored
+		-- choice has no saved file but the pinned one does, honour the pinned one
+		-- instead of silently starting on an empty profile.
+		if not profile and not shared.CryonicProfile and chosen ~= PINNED_PROFILE then
+			local stored = 'MeowClient/profiles/v4/'..chosen..self.Place..'.txt'
+			local pinned = 'MeowClient/profiles/v4/'..PINNED_PROFILE..self.Place..'.txt'
+			if not (isfile(stored) and loadJson(stored)) and isfile(pinned) and loadJson(pinned) then
+				chosen = PINNED_PROFILE
+			end
+		end
+		self.Profile = chosen
 		-- Write the chosen profile back so the next launch starts on the same one
 		-- even if gui.txt is lost.
 		if guiData.Profile ~= self.Profile then
