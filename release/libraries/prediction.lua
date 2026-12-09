@@ -2109,7 +2109,9 @@ Prediction.SolveTrajectory = function(Origin, ProjectileSpeed, Gravity, TargetPo
     if Strict then
         return nil
     end
-    return TargetPosition, TargetPosition
+    -- Same contract as the early-out above: (aimPoint, impact, travelTime). Slot 3
+    -- must stay a number or nil, never a Vector3, because callers compare it.
+    return TargetPosition, TargetPosition, nil
 end
 
 
