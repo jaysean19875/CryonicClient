@@ -28010,7 +28010,7 @@ run(function()
 				if oneShot or AutoHotbar.Enabled then sortHotbar(oneShot) end
 			end)
 			Active = false
-			if not ok then warn('[MascotV4] AutoHotbar:', err) end
+			if not ok then warn('[Cryonic] AutoHotbar:', err) end
 		end)
 	end
 
@@ -74093,7 +74093,7 @@ run(function()
 			return
 		end
 		local model = original:Clone()
-		model.Name = 'MascotDroppedItem'
+		model.Name = 'CryonicDroppedItem'
 		entry.Model = model
 		entry.GroupLeader = entry
 		local flat = FlatDrops and FlatDrops.Enabled
@@ -74121,7 +74121,7 @@ run(function()
 		local function ensureVisual()
 			if not root.Parent or not model.PrimaryPart then
 				model = original:Clone()
-				model.Name = 'MascotDroppedItem'
+				model.Name = 'CryonicDroppedItem'
 				entry.Model, entry.Copies = model, {}
 				root = model.PrimaryPart
 				root.Anchored = true
@@ -74135,8 +74135,8 @@ run(function()
 			if entry.GroupLeader ~= entry then model.Parent = nil; return end
 			if not dropVisualFolder or not dropVisualFolder.Parent then
 				dropVisualFolder = Instance.new('Folder')
-				dropVisualFolder.Name = 'MascotMinecraftDrops'
-				dropVisualFolder:SetAttribute('MascotMinecraftVisual', true)
+				dropVisualFolder.Name = 'CryonicMinecraftDrops'
+				dropVisualFolder:SetAttribute('CryonicMinecraftVisual', true)
 				dropVisualFolder.Parent = workspace
 			end
 			model.Parent = dropVisualFolder
@@ -74344,7 +74344,7 @@ run(function()
 	local function discoverGeneratorVisual(obj)
 		local parent, visual, dropRoot, looseRoot = obj, nil, nil, nil
 		while parent and parent ~= workspace do
-			if dropped[parent] or parent:GetAttribute('MascotMinecraftVisual') or parent:IsA('Tool')
+			if dropped[parent] or parent:GetAttribute('CryonicMinecraftVisual') or parent:IsA('Tool')
 				or parent:IsA('Model') and parent:FindFirstChildOfClass('Humanoid') then return end
 			if parent.Name == 'GlobalOreGeneratorModel' then visual = parent end
 			if parent.Parent == workspace then looseRoot = parent end
@@ -74369,7 +74369,7 @@ run(function()
 		-- Only direct workspace resource roots, never inventories or chest models.
 		-- Pool reuse may change CFrame/Handle before deferred events are delivered.
 		for _, root in workspace:GetChildren() do
-			if root:IsA('BasePart') and resources[root.Name] and not root:GetAttribute('MascotMinecraftVisual') then
+			if root:IsA('BasePart') and resources[root.Name] and not root:GetAttribute('CryonicMinecraftVisual') then
 				watchGeneratorCandidate(root)
 			end
 		end
@@ -74435,8 +74435,8 @@ run(function()
 			local frame = native.CFrame * CFrame.new(0, floor - native.Position.Y, 0)
 			if native.Size.X > native.Size.Z then frame *= CFrame.Angles(0, math.pi / 2, 0) end
 			local model = Instance.new('Model')
-			model.Name = 'MascotMinecraftBed'
-			model:SetAttribute('MascotMinecraftVisual', true)
+			model.Name = 'CryonicMinecraftBed'
+			model:SetAttribute('CryonicMinecraftVisual', true)
 			model:SetAttribute('BedColour', nearest)
 			local function cuboid(name, texture, size, x, y, z)
 				local piece = Instance.new('Part')
@@ -74569,17 +74569,17 @@ run(function()
 	local function isGeneratedBlock(block)
 		local obj = block
 		while obj do
-			if blockFaces[obj] or obj.Name == 'MascotGrassFaces' or obj.GetAttribute and obj:GetAttribute('MascotMinecraftVisual') then return true end
+			if blockFaces[obj] or obj.Name == 'CryonicGrassFaces' or obj.GetAttribute and obj:GetAttribute('CryonicMinecraftVisual') then return true end
 			obj = obj.Parent
 		end
 		return false
 	end
 
 	local function rememberGrassTransparency(obj)
-		local original = obj:GetAttribute('MascotGrassOriginalTransparency')
+		local original = obj:GetAttribute('CryonicGrassOriginalTransparency')
 		if original == nil then
 			original = obj.Transparency
-			obj:SetAttribute('MascotGrassOriginalTransparency', original)
+			obj:SetAttribute('CryonicGrassOriginalTransparency', original)
 		end
 		local rec = record(obj, {'Transparency'})
 		rec.Props.Transparency = original
@@ -74589,18 +74589,18 @@ run(function()
 	local function clearStaleGrass(map)
 		if not map then return end
 		for _, obj in map:GetDescendants() do
-			if obj:IsA('Model') and obj.Name == 'MascotGrassFaces' then
+			if obj:IsA('Model') and obj.Name == 'CryonicGrassFaces' then
 				local owner = obj.Parent
 				local current = owner and grassSurfaces[owner]
 				if not current or current.Model ~= obj then
 					if owner and owner:IsA('BasePart') then
-						local original = owner:GetAttribute('MascotGrassOriginalTransparency')
+						local original = owner:GetAttribute('CryonicGrassOriginalTransparency')
 						owner.Transparency = original or 0
-						owner:SetAttribute('MascotGrassOriginalTransparency', nil)
+						owner:SetAttribute('CryonicGrassOriginalTransparency', nil)
 						for _, child in owner:GetChildren() do
 							if child:IsA('Texture') or child:IsA('Decal') then
-								child.Transparency = child:GetAttribute('MascotGrassOriginalTransparency') or 0
-								child:SetAttribute('MascotGrassOriginalTransparency', nil)
+								child.Transparency = child:GetAttribute('CryonicGrassOriginalTransparency') or 0
+								child:SetAttribute('CryonicGrassOriginalTransparency', nil)
 							end
 						end
 					end
@@ -74610,10 +74610,10 @@ run(function()
 		end
 		for _, obj in map:GetDescendants() do
 			if not isGeneratedBlock(obj) and obj.GetAttribute then
-				local original = obj:GetAttribute('MascotGrassOriginalTransparency')
+				local original = obj:GetAttribute('CryonicGrassOriginalTransparency')
 				if original ~= nil and not grassSurfaces[obj] then
 					obj.Transparency = original
-					obj:SetAttribute('MascotGrassOriginalTransparency', nil)
+					obj:SetAttribute('CryonicGrassOriginalTransparency', nil)
 				end
 			end
 		end
@@ -74744,8 +74744,8 @@ run(function()
 		local key = table.concat(signature, '|')
 		if previous and previous.Key == key then return true end
 		local model = Instance.new('Model')
-		model.Name = 'MascotGrassFaces'
-		model:SetAttribute('MascotMinecraftVisual', true)
+		model.Name = 'CryonicGrassFaces'
+		model:SetAttribute('CryonicMinecraftVisual', true)
 		blockFaces[model] = true
 		for _, panel in panels do
 			local part = Instance.new('Part')
@@ -74984,7 +74984,7 @@ run(function()
 				for prop, value in rec.Props do
 					pcall(function() obj[prop] = value end)
 				end
-				if obj:GetAttribute('MascotGrassOriginalTransparency') ~= nil then obj:SetAttribute('MascotGrassOriginalTransparency', nil) end
+				if obj:GetAttribute('CryonicGrassOriginalTransparency') ~= nil then obj:SetAttribute('CryonicGrassOriginalTransparency', nil) end
 			end
 		end
 		table.clear(tracked)

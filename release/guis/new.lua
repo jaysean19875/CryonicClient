@@ -1818,18 +1818,18 @@ function vape:LoadGUI()
 		Logo.BorderSizePixel = 0
 		Logo.Image = ''
 		Logo.ClipsDescendants = true
-		local MascotArtwork = Instance.new('ImageLabel')
-		MascotArtwork.Name = 'Artwork'
-		MascotArtwork.BackgroundTransparency = 1
-		MascotArtwork.ImageColor3 = Color3.new(1, 1, 1)
-		MascotArtwork.ImageTransparency = 0
-		MascotArtwork.ScaleType = Enum.ScaleType.Fit
-		MascotArtwork.ZIndex = 2
-		MascotArtwork.Size = UDim2.fromScale(1, 1)
-		MascotArtwork.Position = UDim2.fromScale(0, 0)
-		MascotArtwork.Image = getvapeasset('MeowClient/assets/new/MeowClient logo.png')
-		MascotArtwork.Parent = Logo
-		if MascotArtwork.Image == '' then
+		local CryonicArtwork = Instance.new('ImageLabel')
+		CryonicArtwork.Name = 'Artwork'
+		CryonicArtwork.BackgroundTransparency = 1
+		CryonicArtwork.ImageColor3 = Color3.new(1, 1, 1)
+		CryonicArtwork.ImageTransparency = 0
+		CryonicArtwork.ScaleType = Enum.ScaleType.Fit
+		CryonicArtwork.ZIndex = 2
+		CryonicArtwork.Size = UDim2.fromScale(1, 1)
+		CryonicArtwork.Position = UDim2.fromScale(0, 0)
+		CryonicArtwork.Image = getvapeasset('MeowClient/assets/new/MeowClient logo.png')
+		CryonicArtwork.Parent = Logo
+		if CryonicArtwork.Image == '' then
 			local fallback = Instance.new('TextLabel')
 			fallback.Name = 'FallbackBrand'
 			fallback.BackgroundTransparency = 1
@@ -5132,7 +5132,7 @@ components = {
 		logo.Image = ''
 		logo.ClipsDescendants = true
 		local artwork = Instance.new('ImageLabel')
-		artwork.Name = 'MascotArtwork'
+		artwork.Name = 'CryonicArtwork'
 		artwork.BackgroundTransparency = 1
 		artwork.ImageColor3 = Color3.new(1, 1, 1)
 		artwork.ImageTransparency = 0
@@ -8937,6 +8937,9 @@ components = {
 		}, window, {Options = {}})
 		optionapi.Invisible.Object.Position = UDim2.fromOffset(0, 81)
 		optionapi.Walls = components.Toggle({
+			-- Enabled = targets behind walls are ignored (strict line of sight).
+			-- The internal name stays `Walls`: every module reads Targets.Walls.Enabled
+			-- and saved profiles key on it, so only the label is adjusted here.
 			Name = 'Ignore behind walls',
 			Function = function()
 				local text = 'none'
@@ -10054,7 +10057,7 @@ function vape:LoadOptions(obj, data)
 		end
 		if option and option.Load then
 			local ok, err = pcall(option.Load, option, saved)
-			if not ok then warn('[MascotV4] Could not restore '..name..': '..tostring(err)) end
+			if not ok then warn('[Cryonic] Could not restore '..name..': '..tostring(err)) end
 		end
 	end
 end

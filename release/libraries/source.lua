@@ -1,5 +1,5 @@
 local source = {Root = 'MeowClient/'}
-local base = shared.MascotV4SourceUrl
+local base = shared.CryonicSourceUrl or shared.MascotV4SourceUrl
 if base == nil and not shared.VapeDeveloper then base = 'https://raw.githubusercontent.com/jaysean19875/CryonicClient/main/release/' end
 source.Base = type(base) == 'string' and base:match('^https://') and base:gsub('/+$', '')..'/' or nil
 

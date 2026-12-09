@@ -4650,18 +4650,18 @@ VapeLogo.BackgroundColor3 = Color3.new()
 -- Crop with proportional UI coordinates so texture downscaling cannot shift the logo.
 VapeLogo.Image = ''
 VapeLogo.ClipsDescendants = true
-local MascotArtwork = Instance.new('ImageLabel')
-MascotArtwork.Name = 'Artwork'
-MascotArtwork.BackgroundTransparency = 1
-MascotArtwork.BorderSizePixel = 0
-MascotArtwork.Size = UDim2.fromScale(2200 / 2040, 715 / 340)
-MascotArtwork.Position = UDim2.fromScale(-90 / 2040, -190 / 340)
-MascotArtwork.ScaleType = Enum.ScaleType.Stretch
-MascotArtwork.ResampleMode = Enum.ResamplerMode.Default
-MascotArtwork.ImageColor3 = Color3.new(1, 1, 1)
-MascotArtwork.ImageTransparency = 0
-MascotArtwork.Image = getcustomasset('MeowClient/assets/new/mascotv4-watermark-white-v2.png')
-MascotArtwork.Parent = VapeLogo
+local CryonicArtwork = Instance.new('ImageLabel')
+CryonicArtwork.Name = 'Artwork'
+CryonicArtwork.BackgroundTransparency = 1
+CryonicArtwork.BorderSizePixel = 0
+CryonicArtwork.Size = UDim2.fromScale(2200 / 2040, 715 / 340)
+CryonicArtwork.Position = UDim2.fromScale(-90 / 2040, -190 / 340)
+CryonicArtwork.ScaleType = Enum.ScaleType.Stretch
+CryonicArtwork.ResampleMode = Enum.ResamplerMode.Default
+CryonicArtwork.ImageColor3 = Color3.new(1, 1, 1)
+CryonicArtwork.ImageTransparency = 0
+CryonicArtwork.Image = getcustomasset('MeowClient/assets/new/mascotv4-watermark-white-v2.png')
+CryonicArtwork.Parent = VapeLogo
 VapeLogo.Parent = textgui.Children
 
 local lastside = textgui.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
@@ -4702,20 +4702,20 @@ VapeLogoShadow.Logo2.ImageTransparency = 0.65
 local VapeLogoGradient = Instance.new('UIGradient')
 VapeLogoGradient.Rotation = 90
 -- Keep this theme sequence for module-list colours, without tinting Mascot.
-local MascotArtworkTint = Instance.new('UIGradient')
-MascotArtworkTint.Rotation = 0
-MascotArtworkTint.Parent = MascotArtwork
+local CryonicArtworkTint = Instance.new('UIGradient')
+CryonicArtworkTint.Rotation = 0
+CryonicArtworkTint.Parent = CryonicArtwork
 local function updateMascotWatermarkTint(accent)
 	local white = Color3.new(1, 1, 1)
 	if not (textguigradientv4.Enabled) then
-		MascotArtworkTint.Color = ColorSequence.new(white)
+		CryonicArtworkTint.Color = ColorSequence.new(white)
 		return
 	end
 	local h, saturation, value = textguiv4color.Hue, textguiv4color.Sat, textguiv4color.Value
 	accent = Color3.fromHSV(h, saturation, value)
 	local endAccent = Color3.fromHSV((h + (textguiv4color.Rainbow and 0.18 or 0.075)) % 1, saturation, value)
 	-- Keep the whole Mascot prefix white, including during rainbow animation.
-	MascotArtworkTint.Color = ColorSequence.new({
+	CryonicArtworkTint.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, white),
 		ColorSequenceKeypoint.new(1549 / 2200, white),
 		ColorSequenceKeypoint.new(1550 / 2200, accent),

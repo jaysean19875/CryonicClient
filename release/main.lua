@@ -1,7 +1,7 @@
 -- Optional local developer mode.
 --[=[
 shared.VapeDeveloper = true
-shared.MascotV4SourceRoot = 'MeowClient/'
+shared.CryonicSourceRoot = 'MeowClient/'
 --]=]
 
 local function runMain(...)
@@ -630,7 +630,7 @@ assert(loadstring(readfile('MeowClient/init.lua'), 'Cryonic loader'))({Closet = 
 			pcall(function()
 				vape:Save()
 			end)
-			if source.Base then teleportScript = 'shared.MascotV4SourceUrl = '..string.format('%q', source.Base)..'\n'..teleportScript end
+			if source.Base then teleportScript = 'shared.CryonicSourceUrl = '..string.format('%q', source.Base)..'\n'..teleportScript end
 			queue_on_teleport(teleportScript)
 		end
 	end))
@@ -710,12 +710,12 @@ if trail and trail.Crashed and not trail.Reported then
 end
 mark('gui compile')
 -- Developer entrypoints must load their own GUI instead of the installed Aether cache.
-local developerSourceRoot = shared.VapeDeveloper and (shared.MascotV4SourceRoot or 'MeowClient/') or nil
+local developerSourceRoot = shared.VapeDeveloper and (shared.CryonicSourceRoot or 'MeowClient/') or nil
 if developerSourceRoot and developerSourceRoot:sub(-1) ~= '/' then developerSourceRoot ..= '/' end
-shared.MascotV4SourceRoot = developerSourceRoot
+shared.CryonicSourceRoot = developerSourceRoot
 local guiPath = (developerSourceRoot or 'MeowClient/')..'guis/'..gui..'.lua'
 if developerSourceRoot then
-	assert(isfile(guiPath), '[Cryonic] Missing local GUI: '..guiPath..'. Copy the complete MeowClient folder into your executor workspace.')
+	assert(isfile(guiPath), '[Cryonic] Missing local GUI: '..guiPath..'. Copy the complete Cryonic folder into your executor workspace.')
 	assert(isfile(developerSourceRoot..'assets/new/MeowClient logo.png'), '[Cryonic] Missing assets/new/MeowClient logo.png in the local source folder.')
 end
 local guiChunk, guiErr = loadstring(downloadFile(guiPath), 'gui')
