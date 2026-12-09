@@ -65151,9 +65151,11 @@ run(function()
 								end
 	
 								local ServerNow: number? = nil
-								-- One sweep of hits per cooldown. Every target in the batch rides
-								-- the same sweep: NextHit/LastHit advance once, so the remaining
-								-- targets in this pass still pass the deadline test.
+								-- One sweep of hits per cooldown, shared by the whole batch.
+								-- The first target computes and stamps the deadline; the rest reuse
+								-- it so they are not blocked by the NextHit the first hit advanced.
+								-- Cleared at the end of the pass so the next tick starts fresh.
+								local BatchDeadline: number? = nil
 								local BatchSwept: boolean = false
 								for _, Target: any in Attacked do
 									local v: any = Target.Entity
@@ -65224,7 +65226,15 @@ run(function()
 										local Offset: number = tick() - ServerNow + Last - ServerSync.Transit
 										Deadline = math.max(LastHit + 0.05, Offset + Mode.Sync[1] * Scale, tick() + GameCooldown)
 									else
-										Deadline = math.max(NextHit, LastHit + GapMin, tick() + GameCooldown)
+										-- Once this tick's sweep is open, every remaining target reuses the
+										-- deadline that opened it. Recomputing here read the NextHit that
+										-- the first hit had already advanced, so targets 2..N always saw a
+										-- future deadline and were skipped - Max Targets could never
+										-- exceed one hit per tick no matter what the slider said.
+										if not BatchDeadline then
+											BatchDeadline = math.max(NextHit, LastHit + GapMin, tick() + GameCooldown)
+										end
+										Deadline = BatchDeadline
 									end
 									local Remaining: number = Deadline - tick()
 									if Remaining > 0 then
@@ -65261,10 +65271,9 @@ run(function()
 										store.attackReach = (Delta.Magnitude * 100) // 1 / 100
 										store.attackReachUpdate = tick() + 1
 										local Now: number = tick()
-										-- Advance the schedule once per sweep, not once per target.
-										-- Advancing per hit pushed NextHit past the deadline for
-										-- every target after the first, so a Max Targets setting
-										-- above 1 never actually sent more than one hit per tick.
+										-- Advance the schedule exactly once per sweep. Doing it per hit
+										-- pushed NextHit past the deadline for every target after the
+										-- first, which is what capped Max Targets at one hit per tick.
 										if not BatchSwept then
 											BatchSwept = true
 											NextHit = math.max(Now + Spacing, NextHit + Spacing)
