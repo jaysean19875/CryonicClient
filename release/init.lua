@@ -135,21 +135,31 @@ if source.Base and not shared.VapeDeveloper then
 	-- module and setting looks lost. Only writes when the target is absent, so an
 	-- existing profile is never overwritten.
 	do
-		-- The GUI resolves the active profile to MeowClient/profiles/v4/<Profile><Place>.txt
-		-- with Profile pinned to 'Zoe'. Seed that file on a fresh install so a clean
-		-- folder starts with the saved module set instead of nothing.
-		local targetPath = 'MeowClient/profiles/v4/Zoe'..game.GameId..'.txt'
-		if not exists(targetPath) then
-			local seedRel = 'profiles/seed-'..game.GameId..'.txt'
-			local seedHash
-			for _, entry in manifest.files do
-				if entry[1] == seedRel then seedHash = entry[3] break end
+		-- Bedwars runs on several place IDs and game.GameId is whichever one the player
+		-- happens to be on, so the seed has to reach the canonical ID too. Every alias
+		-- listed in the manifest is considered, and the first seed that exists wins.
+		local candidates = {game.GameId}
+		if manifest.startup and manifest.startup.aliases then
+			for id in manifest.startup.aliases do
+				if id ~= game.GameId then table.insert(candidates, id) end
 			end
-			local okSeed, seedBody = pcall(fetchVerified, seedRel, seedHash)
-			if okSeed and type(seedBody) == 'string' and seedBody ~= '' then
-				source.Ensure('MeowClient/profiles/v4')
-				if pcall(writefile, targetPath, seedBody) then
-					pcall(writefile, 'MeowClient/profiles/v4/Zoe'..game.GameId..'.backup.txt', seedBody)
+		end
+		for _, id in candidates do
+			local targetPath = 'MeowClient/profiles/v4/Zoe'..id..'.txt'
+			if not exists(targetPath) then
+				local seedRel = 'profiles/seed-'..id..'.txt'
+				local seedHash
+				for _, entry in manifest.files do
+					if entry[1] == seedRel then seedHash = entry[3] break end
+				end
+				if seedHash then
+					local okSeed, seedBody = pcall(fetchVerified, seedRel, seedHash)
+					if okSeed and type(seedBody) == 'string' and seedBody ~= '' then
+						source.Ensure('MeowClient/profiles/v4')
+						if pcall(writefile, targetPath, seedBody) then
+							pcall(writefile, 'MeowClient/profiles/v4/Zoe'..id..'.backup.txt', seedBody)
+						end
+					end
 				end
 			end
 		end
