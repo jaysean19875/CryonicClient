@@ -64466,6 +64466,8 @@ run(function()
 	local SwingRange
 	local SwingTime
 	local HitregMode
+	local HitDebug
+	local HitSpacing
 	local BackupHits
 	local AngleSlider
 	local AirHits
@@ -65135,6 +65137,18 @@ run(function()
 								if Mode.Budget then
 									Spacing = math.max(Spacing, HitBudget)
 								end
+								-- Hit spacing override. The server accepts one SwordHit per 0.289s,
+								-- so anything under that sends slightly faster than it accepts and
+								-- some hits come back rejected (a swing that does no damage, not a
+								-- ghost). Safe keeps the computed value, which already sits just
+								-- under the limit; Fast and Faster squeeze it further and are for
+								-- testing whether the real limit is stricter than the manifest says.
+								local overrideMode = HitSpacing and HitSpacing.Value
+								if overrideMode == 'Fast' then
+									Spacing = math.min(Spacing, 0.285)
+								elseif overrideMode == 'Faster' then
+									Spacing = math.min(Spacing, 0.283)
+								end
 								local GapMin: number = Spacing - math.min(FrameTime, 0.009)
 								local AttackCooldown: number = math.max(RealSpeed - SwordTiming.CooldownCorrection, 0)
 								local Reach: number = getReach(Sword.tool)
@@ -65615,6 +65629,53 @@ run(function()
 			ResetSync()
 		end,
 		Tooltip = 'Legit - 33 hits per 10 seconds\nHigh - 34\nExtra High - 35\nMax - 36\nSlower swords scale to their own speed'
+	})
+	HitDebug = Killaura:CreateToggle({
+		Name = "Hit debug",
+		Default = false,
+		Darker = true,
+		Function = function(callback)
+			shared.AetherHitDebug = callback and {} or nil
+			if callback then
+				-- Summarise rather than dump raw rows: the interesting number is how
+				-- late each hit actually fired relative to its deadline.
+				shared.CryonicHitReport = function()
+					local log = shared.AetherHitDebug
+					if type(log) ~= 'table' or #log == 0 then
+						print('[Cryonic] no hits recorded yet')
+						return
+					end
+					local late, worst, n = 0, 0, #log
+					for _, row in log do
+						local t = tonumber(row[5]) or 0
+						late += t
+						if t > worst then worst = t end
+					end
+					print(string.format('[Cryonic] %d hits | avg late %.1fms | worst %.1fms',
+						n, (late / n) * 1000, worst * 1000))
+					print('[Cryonic] last 5 (late ms, target, dist, health):')
+					for i = math.max(1, n - 4), n do
+						local r = log[i]
+						print(string.format('  %.1fms  %s  %.1f  %.0f',
+							(tonumber(r[5]) or 0) * 1000, tostring(r[6]), tonumber(r[7]) or 0, tonumber(r[13]) or 0))
+					end
+					return n, (late / n), worst
+				end
+			else
+				shared.CryonicHitReport = nil
+			end
+		end,
+		Tooltip = 'Records every hit with its timing. After a fight, run shared.CryonicHitReport() to see how late each hit fired. Blanks mean no client delay; anything above ~0.02s is worth a look.'
+	})
+	HitSpacing = Killaura:CreateDropdown({
+		Name = "Hit spacing",
+		List = {"Safe", "Fast", "Faster"},
+		Default = "Safe",
+		Function = function()
+			NextHit = 0
+			ResetSync()
+		end,
+		Tooltip = 'Safe follows the computed schedule (~0.2843s), which stays under the server limit of 0.289s.\nFast caps spacing at 0.285s.\nFaster caps it at 0.283s - below the server limit, so some hits may come back rejected as swings that do no damage.'
 	})
 	BackupHits = Killaura:CreateToggle({
 		Name = "Resend missed hits",
