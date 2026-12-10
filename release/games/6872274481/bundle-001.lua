@@ -59444,7 +59444,6 @@ run(function()
 	local Nuker, Range, Sort, BreakRate, OnlyAlive, ShowTarget
 	local AutoTool, Animate, Healthbar, BreakPath
 	local bedCache = {}
-	local bedNext = {}
 	local lastScan = 0
 	local ScanInterval = 0.5
 	local nextBreak = 0
@@ -59470,7 +59469,6 @@ run(function()
 		if now - lastScan < ScanInterval then return end
 		lastScan = now
 		table.clear(bedCache)
-				table.clear(bedNext)
 		for _, bed in game:GetService('CollectionService'):GetTagged('bed') do
 			if isEnemyBed(bed) then
 				table.insert(bedCache, bed)
@@ -59499,9 +59497,11 @@ run(function()
 		return best, bestDistance
 	end
 
-	-- Every breakable enemy bed in range, best first, so one tick can hit all of them.
+	-- The single best enemy bed in range. Breaking one bed at a time focuses every
+	-- break attempt on the same target, so it goes down fast instead of splitting
+	-- the same number of attempts across several beds and finishing none of them.
 	local function pickBeds(origin, maxRange)
-		local found = nil
+		local best, bestKey = nil, math.huge
 		for _, bed in bedCache do
 			if bed.Parent and not isShielded(bed) then
 				local world, distance = breakPosition(bed, origin, maxRange)
@@ -59511,15 +59511,13 @@ run(function()
 						local health = tonumber(bed:GetAttribute('BlockHealth'))
 						if health then key = health end
 					end
-					found = found or {}
-					table.insert(found, {Block = bed, World = world, Key = key})
+					if key < bestKey then
+						best, bestKey = {Block = bed, World = world, Key = key}, key
+					end
 				end
 			end
 		end
-		if found and #found > 1 then
-			table.sort(found, function(a, b) return a.Key < b.Key end)
-		end
-		return found
+		return best and {best} or nil
 	end
 
 	Nuker = vape.Categories.World:CreateModule({
@@ -59528,7 +59526,6 @@ run(function()
 		Function = function(callback)
 			if callback then
 				nextBreak = 0
-				table.clear(bedNext)
 				repeat
 					-- One frame of yield is the floor. Never sleep the interval here:
 					-- that adds a whole frame to every break and quantises small values.
@@ -59540,26 +59537,20 @@ run(function()
 					refreshBeds()
 					local beds = pickBeds(root.Position, tonumber(Range.Value) or 15)
 					if not beds then continue end
-					-- Per-bed cooldown instead of one gate for the whole pass. A single
-					-- shared timer meant one round of hits per interval no matter how many
-					-- beds were in range, so several beds always felt slow. Each bed now
-					-- fires on its own schedule, so N beds at 0.1s produce N hits per
-					-- 0.1s rather than N hits per interval.
-					-- One sweep per pass. The range is captured once and forced to a number:
-					-- breakBlock silently falls back to 30 studs when prefs.Range is not
-					-- numeric, which made a small range setting behave like a huge one.
+					-- The range is captured once and forced to a number: breakBlock
+					-- silently falls back to 30 studs when prefs.Range is not numeric,
+					-- which made a small range setting behave like a huge one.
 					local sweepRange = tonumber(Range.Value) or 15
-					local now = tick()
+					-- One bed per pass. Only the chosen bed is broken, so every attempt
+					-- goes into the same bed and it dies fast instead of the same number
+					-- of attempts being spread across several beds.
 					for _, entry in beds do
-						local due = bedNext[entry.Block]
-						if due and now < due then continue end
 						-- Re-check against the live position. The bed list was built earlier
 						-- in this pass and both the player and the bed can move, so a break
 						-- could otherwise fire from outside the configured range.
 						local liveRoot = entitylib.character and entitylib.character.RootPart
 						if not liveRoot then break end
-						if (entry.World - liveRoot.Position).Magnitude > sweepRange then continue end
-						bedNext[entry.Block] = now + BreakRate.Value
+						if (entry.World - liveRoot.Position).Magnitude > sweepRange then break end
 						-- prefs.Direct skips calculatePath, a Dijkstra search over the
 						-- block grid. Without it every bed ran a full path search per tick.
 						-- HeldOnly keeps breakBlock from swapping your held item unless
