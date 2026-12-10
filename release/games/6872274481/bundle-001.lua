@@ -59510,17 +59510,27 @@ run(function()
 					local root = entitylib.character and entitylib.character.RootPart
 					if not root then continue end
 					refreshBeds()
-					local beds = pickBeds(root.Position, Range.Value)
+					local beds = pickBeds(root.Position, tonumber(Range.Value) or 15)
 					if not beds then continue end
 					-- Per-bed cooldown instead of one gate for the whole pass. A single
 					-- shared timer meant one round of hits per interval no matter how many
 					-- beds were in range, so several beds always felt slow. Each bed now
 					-- fires on its own schedule, so N beds at 0.1s produce N hits per
 					-- 0.1s rather than N hits per interval.
+					-- One sweep per pass. The range is captured once and forced to a number:
+					-- breakBlock silently falls back to 30 studs when prefs.Range is not
+					-- numeric, which made a small range setting behave like a huge one.
+					local sweepRange = tonumber(Range.Value) or 15
 					local now = tick()
 					for _, entry in beds do
 						local due = bedNext[entry.Block]
 						if due and now < due then continue end
+						-- Re-check against the live position. The bed list was built earlier
+						-- in this pass and both the player and the bed can move, so a break
+						-- could otherwise fire from outside the configured range.
+						local liveRoot = entitylib.character and entitylib.character.RootPart
+						if not liveRoot then break end
+						if (entry.World - liveRoot.Position).Magnitude > sweepRange then continue end
 						bedNext[entry.Block] = now + BreakRate.Value
 						-- prefs.Direct skips calculatePath, a Dijkstra search over the
 						-- block grid. Without it every bed ran a full path search per tick.
@@ -59540,7 +59550,7 @@ run(function()
 								Legit = false,
 								HeldOnly = not AutoTool.Enabled,
 								Direct = entry.World,
-								Range = Range.Value
+								Range = sweepRange
 							}
 						)
 					end
@@ -59558,9 +59568,9 @@ run(function()
 
 	Range = Nuker:CreateSlider({
 		Name = 'Range',
-		Min = 0,
-		Max = 30,
-		Default = 30,
+		Min = 1,
+		Max = 15,
+		Default = 15,
 		Suffix = ' studs',
 		Tooltip = 'How far away an enemy bed can be broken from'
 	})
