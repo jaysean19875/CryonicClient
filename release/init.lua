@@ -163,6 +163,44 @@ if source.Base and not shared.VapeDeveloper then
 				end
 			end
 		end
+
+		-- Point the GUI at the seeded profile. The profile file alone is not enough:
+		-- gui.txt holds the active profile name and the profile list, so without this
+		-- a fresh install fell back to 'default' and every saved setting looked lost.
+		-- Only written when gui.txt is missing or names a profile with no file.
+		do
+			-- The GUI names its settings file after game.GameId, so use the same name.
+			local guiPath = 'MeowClient/profiles/v4/'..game.GameId..'.gui.txt'
+			local existing
+			local okExisting, existingBody = pcall(readfile, guiPath)
+			if okExisting and type(existingBody) == 'string' and existingBody ~= '' then
+				local okDecode, decoded = pcall(http.JSONDecode, http, existingBody)
+				if okDecode and type(decoded) == 'table' then existing = decoded end
+			end
+			local activeName = existing and existing.Profile
+			local activeOk = type(activeName) == 'string'
+				and exists('MeowClient/profiles/v4/'..activeName..game.GameId..'.txt')
+			if not activeOk and exists('MeowClient/profiles/v4/Zoe'..game.GameId..'.txt') then
+				local data = existing or {Categories = {}, v = 1}
+				data.Profile = 'Zoe'
+				data.Categories = data.Categories or {}
+				local profiles = data.Categories.Profiles
+				if type(profiles) ~= 'table' then
+					profiles = {Enabled = true, List = {}}
+					data.Categories.Profiles = profiles
+				end
+				if type(profiles.List) ~= 'table' then profiles.List = {} end
+				local listed = false
+				for _, entry in profiles.List do
+					if type(entry) == 'table' and entry.Name == 'Zoe' then listed = true break end
+				end
+				if not listed then
+					table.insert(profiles.List, {Name = 'Zoe', Bind = {Keys = {}}})
+				end
+				source.Ensure('MeowClient/profiles/v4')
+				pcall(writefile, guiPath, http:JSONEncode(data))
+			end
+		end
 	end
 
 	for position, entry in manifest.files do
