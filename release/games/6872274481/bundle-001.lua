@@ -59532,11 +59532,16 @@ run(function()
 					task.wait()
 					if not Nuker.Enabled then break end
 					if OnlyAlive.Enabled and not entitylib.isAlive then continue end
+					-- Break rate gate. This is the only limiter now that a single bed is
+					-- targeted per pass, so without it every frame would fire a break.
+					if tick() < nextBreak then continue end
 					local root = entitylib.character and entitylib.character.RootPart
 					if not root then continue end
 					refreshBeds()
 					local beds = pickBeds(root.Position, tonumber(Range.Value) or 15)
 					if not beds then continue end
+					-- Start the next window now that a bed is about to be broken.
+					nextBreak = tick() + BreakRate.Value
 					-- The range is captured once and forced to a number: breakBlock
 					-- silently falls back to 30 studs when prefs.Range is not numeric,
 					-- which made a small range setting behave like a huge one.
