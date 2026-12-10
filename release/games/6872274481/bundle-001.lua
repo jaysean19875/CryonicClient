@@ -8627,7 +8627,13 @@ run(function()
 	end
 
 	local indicatorLock
+	-- Last trajectory solve, reused across frames so the per-frame scan does not run
+	-- when nothing that affects the answer has changed.
+	local solveCache
 	local function releaseIndicator()
+		-- Drop the cached solve too, so the next enable starts from real data instead
+		-- of reusing a trajectory computed before the aimbot was switched off.
+		solveCache = nil
 		local lock = indicatorLock
 		if not lock then return end
 		if lock.Handler.lockedAimPoint == lock.Point then
@@ -8680,7 +8686,29 @@ run(function()
 		local launch = bedwars.ProjectileController:calculateImportantLaunchValues(handler, false, tool)
 		if type(launch) ~= 'table' or typeof(launch.positionFrom) ~= 'Vector3'
 			or typeof(launch.initialVelocity) ~= 'Vector3' then releaseIndicator(); return end
-		local solved = solveAimbotLaunch(launch.positionFrom, handler, projectileType, launch)
+		-- The solve walks every entity in range, so running it on every frame at camera
+		-- priority was a steady cost with no benefit: the answer only changes when the
+		-- camera, the muzzle or the projectile settings move. Re-solve on change, or on
+		-- the retry interval so a target walking a new line is still picked up.
+		local now = os.clock()
+		local signature = launch.positionFrom .. '|' .. launch.initialVelocity .. '|'
+			.. tostring(FOV.Value) .. '|' .. tostring(Range.Value) .. '|' .. tostring(TargetPart.Value)
+			.. '|' .. tostring(Sort.Value) .. '|' .. tostring(Targets.Walls.Enabled)
+		local moved = gameCamera.CFrame.Position
+		local stale = not solveCache or solveCache.Handler ~= handler
+			or solveCache.Signature ~= signature
+			or (solveCache.Position - moved).Magnitude > 0.25
+			or now - solveCache.Time >= 0.1
+		local solved
+		if stale then
+			solved = solveAimbotLaunch(launch.positionFrom, handler, projectileType, launch)
+			solveCache = solved and {
+				Handler = handler, Signature = signature, Position = moved,
+				Time = now, Solved = solved,
+			} or nil
+		else
+			solved = solveCache.Solved
+		end
 		if not solved then releaseIndicator(); return end
 		local point = indicatorPoint(launch.positionFrom, solved.Velocity)
 		if not point then releaseIndicator(); return end
