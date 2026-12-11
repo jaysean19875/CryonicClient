@@ -64777,42 +64777,11 @@ run(function()
 		return math.min(AttackRange.Value, Reach + ServerReach - RangeMargin)
 	end
 	
-	-- Resolve the sword remotes, retrying until they exist. A single unguarded
-	-- attempt could throw while the game was still loading and leave AttackRemote as
-	-- the no-op stub for the rest of the session, so Killaura swung and nothing ever
-	-- landed - the "randomly cannot hit anyone" failure.
-	local function ResolveSwordRemotes(): boolean
-		local okHit, hit = pcall(function() return bedwars.Handler:Get("SwordHit") end)
-		if not okHit or type(hit) ~= 'table' or type(hit.Fire) ~= 'function' then return false end
-		local okMiss, miss = pcall(function() return bedwars.Handler:Get("SwordSwingMiss") end)
-		AttackRemote = hit
-		SwordSwingMiss = (okMiss and type(miss) == 'table') and miss or {Fire = function() end, FireServer = function() end}
-		local okLimit, limit = pcall(function() return hit:GetRateLimit() end)
-		if okLimit and tonumber(limit) and tonumber(limit) > 0 then
-			HitBudget = 60 / tonumber(limit)
-		end
-		return true
-	end
-
 	task.spawn(function()
-		local deadline = tick() + 30
-		while tick() < deadline do
-			if ResolveSwordRemotes() then return end
-			task.wait(0.5)
-		end
+		AttackRemote = bedwars.Handler:Get("SwordHit")
+		SwordSwingMiss = bedwars.Handler:Get("SwordSwingMiss")
+		HitBudget = 60 / AttackRemote:GetRateLimit()
 	end)
-	-- Also retry on respawn, which is when a slow load is most likely to have been
-	-- missed the first time and when the remotes are guaranteed to exist.
-	Killaura:Clean(lplr.CharacterAdded:Connect(function()
-		task.delay(0.25, function()
-			if not ResolveSwordRemotes() then
-				for _ = 1, 20 do
-					task.wait(0.5)
-					if ResolveSwordRemotes() then return end
-				end
-			end
-		end)
-	end))
 	
 	local FireRates: {[string]: number} = {}
 
