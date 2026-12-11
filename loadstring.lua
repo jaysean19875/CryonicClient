@@ -12,15 +12,46 @@ local base = shared.MascotV4SourceUrl
 -- costs nothing when gui.txt already points at a profile that exists.
 do
     local ok, err = pcall(function()
-        local place = tostring(game.PlaceId)
+        -- The GUI resolves the profile name through main.lua's resolvePlace(), which
+        -- maps every Bedwars sub-place onto one canonical ID. Mirror that mapping here
+        -- so the file this block writes is the exact file the GUI will look for.
+        local raw = tostring(game.PlaceId)
+        local place = raw
+        local ALIASES = {
+            ['16008862571'] = '6872265039',
+            ['8444591321'] = '6872274481', ['8560631822'] = '6872274481',
+            ['132768098780837'] = '6872274481',
+            ['8542275097'] = '8768229691', ['8592115909'] = '8768229691',
+            ['8951451142'] = '8768229691', ['13246639586'] = '8768229691',
+            ['8542259458'] = '8768229691',
+            ['71657866091528'] = '71480482338212',
+            ['74441430126650'] = '71480482338212',
+        }
+        if ALIASES[raw] then place = ALIASES[raw] end
         if not isfolder('MeowClient') then makefolder('MeowClient') end
         if not isfolder('MeowClient/profiles') then makefolder('MeowClient/profiles') end
         if not isfolder('MeowClient/profiles/v4') then makefolder('MeowClient/profiles/v4') end
         local guiPath = 'MeowClient/profiles/v4/'..place..'.gui.txt'
         local zoePath = 'MeowClient/profiles/v4/Zoe'..place..'.txt'
-        -- Only act when the Zoe profile exists; otherwise the installer seed (or the
-        -- user's own rename) is still in charge.
-        if not (isfile(zoePath) and readfile(zoePath) ~= '') then return end
+        -- Make sure the Zoe profile itself exists. If it is missing the GUI has
+        -- nothing to load and silently lands on 'default', which is the failure this
+        -- whole block exists to prevent. Fetch the seed from the release and write it.
+        local hasZoe = isfile(zoePath) and readfile(zoePath) ~= ''
+        if not hasZoe then
+            -- Bedwars runs on several place IDs, but the seed is published under the
+            -- canonical one. Try this place first, then fall back to the canonical.
+            for _, id in {place, '6872274481'} do
+                local okSeed, seedBody = pcall(game.HttpGet, game, base..'profiles/seed-'..id..'.txt', true)
+                if okSeed and type(seedBody) == 'string' and seedBody ~= ''
+                    and not seedBody:lower():match('^%s*<!doctype') then
+                    writefile(zoePath, seedBody)
+                    pcall(writefile, 'MeowClient/profiles/v4/Zoe'..place..'.backup.txt', seedBody)
+                    hasZoe = true
+                    break
+                end
+            end
+        end
+        if not hasZoe then return end
         local gui
         local okRead, guiBody = pcall(readfile, guiPath)
         if okRead and type(guiBody) == 'string' and guiBody ~= '' then
