@@ -4,6 +4,54 @@ shared.MeowClientCloset = options.Closet == true
 shared.VapeDeveloper = false
 shared.MascotV4SourceUrl = 'https://raw.githubusercontent.com/jaysean19875/CryonicClient/main/release/'
 local base = shared.MascotV4SourceUrl
+
+-- Force the active profile to Zoe on every launch. The installer-side seeding only
+-- runs on a genuinely fresh folder, so a launch that reused an existing install
+-- went straight to the GUI with whatever profile gui.txt named - usually 'default',
+-- which looks like every setting was lost. Doing it here runs every single time and
+-- costs nothing when gui.txt already points at a profile that exists.
+do
+    local ok, err = pcall(function()
+        local place = tostring(game.PlaceId)
+        if not isfolder('MeowClient') then makefolder('MeowClient') end
+        if not isfolder('MeowClient/profiles') then makefolder('MeowClient/profiles') end
+        if not isfolder('MeowClient/profiles/v4') then makefolder('MeowClient/profiles/v4') end
+        local guiPath = 'MeowClient/profiles/v4/'..place..'.gui.txt'
+        local zoePath = 'MeowClient/profiles/v4/Zoe'..place..'.txt'
+        -- Only act when the Zoe profile exists; otherwise the installer seed (or the
+        -- user's own rename) is still in charge.
+        if not (isfile(zoePath) and readfile(zoePath) ~= '') then return end
+        local gui
+        local okRead, guiBody = pcall(readfile, guiPath)
+        if okRead and type(guiBody) == 'string' and guiBody ~= '' then
+            local okDecode, decoded = pcall(function() return game:GetService('HttpService'):JSONDecode(guiBody) end)
+            if okDecode and type(decoded) == 'table' then gui = decoded end
+        end
+        local active = gui and gui.Profile
+        if active == 'Zoe' then return end
+        gui = gui or {Categories = {}, v = 1}
+        gui.Profile = 'Zoe'
+        gui.Categories = gui.Categories or {}
+        local profiles = gui.Categories.Profiles
+        if type(profiles) ~= 'table' then
+            profiles = {Enabled = true, List = {}}
+            gui.Categories.Profiles = profiles
+        end
+        if type(profiles.List) ~= 'table' then profiles.List = {} end
+        local listed = false
+        for _, entry in profiles.List do
+            if type(entry) == 'table' and entry.Name == 'Zoe' then listed = true break end
+        end
+        if not listed then
+            table.insert(profiles.List, {Name = 'Zoe', Bind = {Keys = {}}})
+        end
+        writefile(guiPath, game:GetService('HttpService'):JSONEncode(gui))
+    end)
+    if not ok and not shared.MeowClientCloset then
+        warn('[Cryonic] could not pin the Zoe profile: '..tostring(err))
+    end
+end
+
 local cache = shared.MeowClientBootstrapCache
 local body = cache and cache.Base == base and os.clock() - cache.At < 60 and cache.Body
 if not body then
