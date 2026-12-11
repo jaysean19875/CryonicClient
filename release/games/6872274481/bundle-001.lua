@@ -27,7 +27,21 @@ local run = function(func, timeout)
 		task.wait(0.2)
 	until tick() - started >= timeout
 
-	warn('[Cryonic] Skipped a BedWars module during startup: '..tostring(lastError))
+	-- Report the failure visibly as well as in the console. A module that throws here
+	-- simply never appears in the menu, which is indistinguishable from it being
+	-- missing; naming it on screen is what makes the cause findable.
+	local message = tostring(lastError)
+	warn('[Cryonic] Skipped a BedWars module during startup: '..message)
+	local firstLine = message:match('^[^\n]*') or message
+	pcall(function()
+		if shared.vape and shared.vape.CreateNotification then
+			shared.vape:CreateNotification('Cryonic', 'Module failed: '..firstLine:sub(1, 160), 20, 'alert')
+		end
+	end)
+	pcall(function()
+		if not shared.CryonicStartupErrors then shared.CryonicStartupErrors = {} end
+		table.insert(shared.CryonicStartupErrors, message)
+	end)
 end
 local cloneref = cloneref or function(obj)
 	return obj
