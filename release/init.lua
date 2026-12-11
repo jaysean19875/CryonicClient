@@ -95,41 +95,6 @@ if source.Base and not shared.VapeDeveloper then
 			if position % 20 == 0 then source.FlushIndex(); task.wait() end
 			if loading then loading:Set('files', position, #files) end
 		end
-		source.FlushIndex()
-	else
-	local previous = {}
-	pcall(function() previous = http:JSONDecode(readfile('MeowClient/profiles/source-index.json')) end)
-	if type(previous) ~= 'table' then previous = {} end
-	local bundle = manifest.assetBundle
-	local bundledFiles, bundledAssets = {}, nil
-	if type(bundle) == 'table' and type(bundle.files) == 'table' then
-		for _, rel in bundle.files do bundledFiles[rel] = true end
-	end
-	local function bundledAsset(rel, hash)
-		if not bundledFiles[rel] then return nil end
-		if not bundledAssets then
-			local path = 'MeowClient/'..bundle.path
-			local ok, body = pcall(readfile, path)
-			if not ok or source.Hash(body) ~= bundle.hash then
-				body = fetchVerified(bundle.path, bundle.hash)
-				source.Ensure(path:match('^(.*)/[^/]+$'))
-				writefile(path, body)
-			end
-			local chunk = assert(loadstring(body, 'Cryonic startup assets'))
-			bundledAssets = chunk()
-			assert(type(bundledAssets) == 'table', 'Invalid Cryonic asset bundle')
-		end
-		local body = bundledAssets[rel]
-		assert(type(body) == 'string' and source.Hash(body) == hash, 'MeowClient bundled asset failed verification: '..rel)
-		if loading and loading.Status then loading:Status('Installing', rel) end
-		return body
-	end
-	local index = {}
-	local function saveIndex()
-		source.Ensure('MeowClient/profiles')
-		writefile('MeowClient/profiles/source-index.json', http:JSONEncode(index))
-	end
-
 	-- Seed the saved profile on a fresh install. Without this a clean folder has no
 	-- profiles at all, so the client starts with nothing enabled and every saved
 	-- module and setting looks lost. Only writes when the target is absent, so an
@@ -202,6 +167,41 @@ if source.Base and not shared.VapeDeveloper then
 			end
 		end
 	end
+		source.FlushIndex()
+	else
+	local previous = {}
+	pcall(function() previous = http:JSONDecode(readfile('MeowClient/profiles/source-index.json')) end)
+	if type(previous) ~= 'table' then previous = {} end
+	local bundle = manifest.assetBundle
+	local bundledFiles, bundledAssets = {}, nil
+	if type(bundle) == 'table' and type(bundle.files) == 'table' then
+		for _, rel in bundle.files do bundledFiles[rel] = true end
+	end
+	local function bundledAsset(rel, hash)
+		if not bundledFiles[rel] then return nil end
+		if not bundledAssets then
+			local path = 'MeowClient/'..bundle.path
+			local ok, body = pcall(readfile, path)
+			if not ok or source.Hash(body) ~= bundle.hash then
+				body = fetchVerified(bundle.path, bundle.hash)
+				source.Ensure(path:match('^(.*)/[^/]+$'))
+				writefile(path, body)
+			end
+			local chunk = assert(loadstring(body, 'Cryonic startup assets'))
+			bundledAssets = chunk()
+			assert(type(bundledAssets) == 'table', 'Invalid Cryonic asset bundle')
+		end
+		local body = bundledAssets[rel]
+		assert(type(body) == 'string' and source.Hash(body) == hash, 'MeowClient bundled asset failed verification: '..rel)
+		if loading and loading.Status then loading:Status('Installing', rel) end
+		return body
+	end
+	local index = {}
+	local function saveIndex()
+		source.Ensure('MeowClient/profiles')
+		writefile('MeowClient/profiles/source-index.json', http:JSONEncode(index))
+	end
+
 
 	for position, entry in manifest.files do
 		local rel, hash = entry[1], entry[3]
