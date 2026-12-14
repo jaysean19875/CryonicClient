@@ -45423,6 +45423,10 @@ run(function()
 		self:Clean(collectionService:GetInstanceAddedSignal('beehive'):Connect(added))
 		self:Clean(collectionService:GetInstanceRemovedSignal('beehive'):Connect(removing))
 		self:Clean(runService.PreRender:Connect(function()
+			-- Skip the per-entity viewport maths when the view cannot have changed.
+			local viewFrame, viewSize = gameCamera.CFrame, gameCamera.ViewportSize
+			if viewFrame == self.ViewFrame and viewSize == self.ViewSize then return end
+			self.ViewFrame, self.ViewSize = viewFrame, viewSize
 			for ent, nametag in self.Reference do
 				local headPos, headVis = gameCamera:WorldToViewportPoint(ent.Position + Vector3.new(0, 1, 0))
 				nametag.Visible = headVis
@@ -45582,6 +45586,13 @@ run(function()
 			end))
 		end
 		self:Clean(runService.PreRender:Connect(function()
+			-- The distance text changes as you move even when the camera does not, so
+			-- this one gets a slow forced refresh rather than a pure view-change gate.
+			local now = os.clock()
+			local viewFrame, viewSize = gameCamera.CFrame, gameCamera.ViewportSize
+			local viewMoved = viewFrame ~= self.ViewFrame or viewSize ~= self.ViewSize
+			if not viewMoved and now - (self.ViewAt or 0) < 0.1 then return end
+			self.ViewFrame, self.ViewSize, self.ViewAt = viewFrame, viewSize, now
 			local localPosition = entitylib.isAlive and entitylib.character.RootPart.Position
 			for i, v in self.Reference do
 				local part = i:IsA('Model') and i.PrimaryPart or i
@@ -45758,6 +45769,13 @@ run(function()
 			end))
 		end
 		self:Clean(runService.PreRender:Connect(function()
+			-- Crate distance text changes as you move, so this uses a slow forced
+			-- refresh rather than a pure view-change gate.
+			local now = os.clock()
+			local viewFrame, viewSize = gameCamera.CFrame, gameCamera.ViewportSize
+			local viewMoved = viewFrame ~= self.ViewFrame or viewSize ~= self.ViewSize
+			if not viewMoved and now - (self.ViewAt or 0) < 0.1 then return end
+			self.ViewFrame, self.ViewSize, self.ViewAt = viewFrame, viewSize, now
 			local localPosition = entitylib.isAlive and entitylib.character.RootPart.Position
 			for i, v in self.Reference do
 				local part = parts[i]
@@ -45898,12 +45916,18 @@ run(function()
 			end
 		end))
 		self:Clean(runService.PreRender:Connect(function()
+			-- Only the viewport call is skipped when the view is unchanged; the cleanup
+			-- pass below must still run or dead crops would linger.
+			local viewFrame, viewSize = gameCamera.CFrame, gameCamera.ViewportSize
+			local viewMoved = viewFrame ~= self.ViewFrame or viewSize ~= self.ViewSize
+			self.ViewFrame, self.ViewSize = viewFrame, viewSize
 			for i, v in self.Reference do
 				if not i.Parent then
 					v:Destroy()
 					self.Reference[i] = nil
 					continue
 				end
+				if not viewMoved then continue end
 				local screenPos, visible = gameCamera:WorldToViewportPoint((i:IsA('Model') and i:GetPivot().Position or i.Position) + Vector3.new(0, 1, 0))
 				v.Visible = visible
 				if visible then
@@ -46083,6 +46107,10 @@ run(function()
 		self:Clean(collectionService:GetInstanceAddedSignal('Generator'):Connect(added))
 		self:Clean(collectionService:GetInstanceRemovedSignal('Generator'):Connect(removing))
 		self:Clean(runService.PreRender:Connect(function()
+			-- Skip the per-entity viewport maths when the view cannot have changed.
+			local viewFrame, viewSize = gameCamera.CFrame, gameCamera.ViewportSize
+			if viewFrame == self.ViewFrame and viewSize == self.ViewSize then return end
+			self.ViewFrame, self.ViewSize = viewFrame, viewSize
 			for ent, nametag in self.Reference do
 				local headPos, headVis = gameCamera:WorldToViewportPoint(ent.Position + Vector3.new(0, 1, 0))
 				nametag.Visible = headVis
@@ -46319,6 +46347,11 @@ run(function()
 		self:Clean(collectionService:GetInstanceAddedSignal('ItemDrop'):Connect(added))
 		self:Clean(collectionService:GetInstanceRemovedSignal('ItemDrop'):Connect(removing))
 		self:Clean(runService.PreRender:Connect(function()
+			-- Skip the per-entity viewport maths when the view cannot have changed. One
+			-- WorldToViewportPoint per drop per frame was the frame cost of this ESP.
+			local viewFrame, viewSize = gameCamera.CFrame, gameCamera.ViewportSize
+			if viewFrame == self.ViewFrame and viewSize == self.ViewSize then return end
+			self.ViewFrame, self.ViewSize = viewFrame, viewSize
 			for ent, nametag in self.Reference do
 				local headPos, headVis = gameCamera:WorldToViewportPoint(ent.Position + Vector3.new(0, 1, 0))
 				nametag.Visible = headVis
@@ -47417,6 +47450,10 @@ run(function()
 	local RunService = runService
 	local TeamUpgrades
 	local Session = nil
+	-- Last view the labels were positioned for, so a frame where the camera has not
+	-- moved can skip every WorldToViewportPoint call.
+	local LastView = nil
+	local LastViewSize = nil
 	local OwnTeam
 	local BedUpgrades
 	local Color
@@ -47511,12 +47548,18 @@ run(function()
 				end
 
 				TeamUpgrades:Clean(RunService.PreRender:Connect(function()
+					-- Viewport maths only when the view changed; the cleanup below still runs
+					-- every frame so removed anchors cannot leave labels behind.
+					local ViewFrame, ViewSize = Camera.CFrame, Camera.ViewportSize
+					local ViewMoved = ViewFrame ~= LastView or ViewSize ~= LastViewSize
+					LastView, LastViewSize = ViewFrame, ViewSize
 					for Anchor: BasePart, v: {Label: TextLabel, Team: string} in Reference do
 						if not Anchor.Parent then
 							v.Label:Destroy()
 							Reference[Anchor] = nil
 							continue
 						end
+						if not ViewMoved then continue end
 
 						local ScreenPos, Visible = Camera:WorldToViewportPoint(Anchor.Position + Vector3.new(0, 4, 0))
 						v.Label.Visible = Visible
