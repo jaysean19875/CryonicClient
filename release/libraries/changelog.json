@@ -2,117 +2,58 @@
   "version": 1,
   "entries": [
     {
-      "title": "BedWars · Fly timer and emote audio",
-      "date": "2026-12-06",
+      "title": "Cryonic · HitBoxes, Text GUI and aim fixes",
+      "date": "2026-12-14",
       "items": [
-        "Restored the Fly countdown text and full-to-empty two-second bar in the active packaged module.",
-        "Emote Wheel Editor and Nightmare Emote now play native emote audio and stop it when the emote ends or is interrupted."
+        "HitBoxes now enlarges the part the server hit test actually reads. The old version edited a function that no longer exists in the game library and listened for an event that was never fired, so both modes silently did nothing.",
+        "Fixed the menu freezing when two or more features of the same kit were enabled with the Text GUI open. Rebuilds are now coalesced into a single pass instead of nesting.",
+        "ProjectileAimbot no longer refuses to aim at a moving target. A pending position update was treated as an unaimable target and the solver returned nothing, so shots at strafing or running players missed.",
+        "TrapESP only recomputes label positions when the camera or viewport actually changes, with a slow forced refresh.",
+        "Kits that detect their own kit now idle at a slower rate while a different kit is equipped, instead of waking every frame to compare the kit name.",
+        "Removed the unused World/Schematica block, which registered nothing and could never appear in the menu.",
+        "Added an Animation speed slider under Settings, GUI."
       ]
     },
     {
-      "title": "BedWars · Consume and screen effect fixes",
-      "date": "2026-12-06",
+      "title": "Cryonic · Killaura and Nuker",
+      "date": "2026-12-11",
       "items": [
-        "Corrected the packaged FastConsume module to include one-click activation, Hold time and background consumption.",
-        "Corrected the packaged AntiEffect module to include Frozen and Static controls and clear existing screen overlays when enabled."
+        "Removed the universal pack's duplicate Killaura, which registered under the same name and replaced the real BedWars module, so the menu showed its four sliders instead of the full option set.",
+        "Killaura keeps its full option list: Fast Hits, Continue swing, Attackable check, Hitreg, Hit spacing, Swing range, Attack range, Max angle, Max targets and the rest.",
+        "Nuker breaks one bed at a time so every attempt lands on the same bed, with range from 1 to 15 studs enforced at the scan, the break and the pre-break position check.",
+        "Nuker break rate is 0.1s to 3s and is the only limiter now that a single bed is targeted per pass."
       ]
     },
     {
-      "title": "Client · Legit window dragging",
-      "date": "2026-12-06",
+      "title": "Cryonic · Reliability",
+      "date": "2026-12-11",
       "items": [
-        "The Legit window can be dragged from its header while a module settings popup is open.",
-        "Dragging keeps the popup open and leaves its setting controls usable."
+        "A module that fails during startup is now reported on screen and recorded, instead of only warning to a console you may not be watching.",
+        "The sword remotes are resolved with retries at load and on respawn, so a slow game load can no longer leave Killaura swinging at nothing for the rest of the session.",
+        "Fixed the projectile solver returning a position in the travel time slot, which threw inside a pcall and made the aimbot drop every target.",
+        "Profiles are pinned to Zoe and recovered from the release seed if missing, on every Bedwars place ID."
       ]
     },
     {
-      "title": "SkyWars · FastConsume & AutoConsume",
-      "date": "2026-12-05",
+      "title": "Cryonic · Nuker and profiles",
+      "date": "2026-12-10",
       "items": [
-        "Added FastConsume with one-click activation and a configurable Hold time using SkyWars power-up APIs.",
-        "Expanded AutoConsume with health thresholds, shield/speed selections and a custom power-up item list.",
-        "Shared consumption checks prevent overlapping requests and respect active effects, empty stacks and cooldowns. The selected hotbar slot stays unchanged."
+        "Nuker range corrected to 1 to 15 studs and enforced in every path that could widen it.",
+        "ProjectileAimbot caches its trajectory solve between frames so it no longer rescans every entity on every frame.",
+        "Profile seeding moved into the installer branch that actually runs, and loadstring pins the profile before the GUI loads."
       ]
     },
     {
-      "title": "BedWars · ProjectileAura tracers",
-      "date": "2026-12-05",
+      "title": "Cryonic · Rebrand and core fixes",
+      "date": "2026-12-08",
       "items": [
-        "Added a Projectile Aura toggle under ProjectileTracers to show Aura shots with the existing colour, material, thickness, curve, opacity, lifetime and fade settings.",
-        "Aura trails follow the actual launch origin, velocity and gravity, and stop at the projectile flight lifetime.",
-        "Prevented duplicate trails and kept rapid Aura shots separate from manual-shot tracer tracking.",
-        "Fixed Aura tracer launch timing and used shot IDs across events so visual trails do not wait for the request to finish or lose shared duplicate state."
-      ]
-    },
-    {
-      "title": "BedWars · Fly timer",
-      "date": "2026-12-05",
-      "items": [
-        "Restored the Fly countdown text above the bar in the published client.",
-        "Restored the bar draining from full to empty over two seconds.",
-        "The timer UI remains visible when Fly is active, subject to Show UI and Air Only settings."
-      ]
-    },
-    {
-      "title": "Client · Startup downloads",
-      "date": "2026-12-05",
-      "items": [
-        "Bundled the source helper, loading UI, logo and release manifest into the loader to reduce startup HTTP requests.",
-        "Grouped additional shared libraries, BedWars helpers, capes, extra assets and optional GUIs into download archives.",
-        "Added a short bootstrap cache for repeated launches, reused valid cached bundles for single-file repairs, and added shared pacing with increasing delays after HTTP 429 responses.",
-        "A matching installed loader cache can launch when the host is unavailable. Optional textures and other games still download only when needed."
-      ]
-    },
-    {
-      "title": "BedWars · Breaker & FastConsume",
-      "date": "2026-12-05",
-      "items": [
-        "Added Crown Ice support to Breaker.",
-        "Crown Ice mining uses the best owned pickaxe without changing the selected hotbar slot. Keep Limit to items off to mine without manually holding the pickaxe.",
-        "Fixed Crown Ice health bars to follow replicated cage health and maximum health.",
-        "Added a separate Breaker Aim Assist toggle to control camera movement while mining.",
-        "FastConsume supports one-click activation or a configurable Hold time.",
-        "Switching items during FastConsume restarts the full consume duration so the server can accept the request."
-      ]
-    },
-    {
-      "title": "Client · Configs & sharing",
-      "date": "2026-12-04",
-      "items": [
-        "Added optional Closet loader mode to suppress Meow notifications, console messages, the loading screen and automatic changelog prompts; persists across teleports.",
-        "Background Theme hue selection now applies a visible tint instead of keeping the original almost-grey saturation. Saturation and brightness remain adjustable.",
-        "Added Background Theme below GUI Theme to customize and save the UI background colour.",
-        "Added a translucent top-right update prompt that slides in from the right and out on dismissal. It appears once per update across reloads and teleports.",
-        "Added a 30-second countdown line under the update prompt and automatic dismissal when time runs out.",
-        "Added a public config browser managed through the public repository.",
-        "Added JSON export to clipboard and paste/import into a new local profile.",
-        "Imports keep existing profiles and reject exports for a different game or mode.",
-        "Public presets now display as Meow Client.",
-        "Fixed Blur background to blur the game behind the open GUI and clear correctly when closed.",
-        "Updated the Discord button to https://discord.gg/yvc9zdqEQ.",
-        "Fixed the loader crashing on fresh installs or missing cached bundles, in both the lobby and matches.",
-        "Prevented startup crashes when an executor cannot register local images; added protected path/API fallbacks and text logos."
-      ]
-    },
-    {
-      "title": "BedWars",
-      "date": "2026-12-04",
-      "items": [
-        "Nightmare emote VFX now render for other updated Meow users in the same server, in lobby and matches.",
-        "Fixed NameHider failing to enable when the executor hidden UI root is unavailable, in both lobby and matches.",
-        "Added AntiVoid Lower by (0–100 studs) for more room to activate InfiniteFly.",
-        "Breaker prioritizes exposed beds and switches to the bed when an opening appears."
-      ]
-    },
-    {
-      "title": "Client · Loading",
-      "date": "2026-12-03",
-      "items": [
-        "Startup installs the shared core and current game instead of the entire release.",
-        "Optional Minecraft assets install when the feature is enabled.",
-        "Added current download filenames, retries, caching and interrupted-install recovery.",
-        "Small updates download changed files instead of whole bundles.",
-        "Chat tags retain a saved list when the hosted list is unavailable."
+        "Rebranded to Cryonic with a new logo, window title, notifications and loading screen.",
+        "Killaura: removed the accumulated attack deadline drift that froze the module mid-fight, and the busy-wait that stuttered the game.",
+        "Killaura: hit registration raised and reach unclamped so the configured attack range applies.",
+        "Killaura: duplicate backup hits removed, so a hit is never sent twice.",
+        "Nuker added, breaking every enemy bed in range without aiming or walking to them.",
+        "AutoHannah fixed, having previously never fired.",
+        "AutoMatchDodge can no longer re-enable itself from saved state."
       ]
     }
   ]

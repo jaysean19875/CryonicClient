@@ -1439,6 +1439,23 @@ function vape:LoadGUI()
 		Default = 1,
 		Tooltip = 'Adjusts the speed of rainbow values'
 	})
+
+	-- Animation speed. uipallet.Tween is the shared TweenInfo that every menu transition
+	-- reads, so rebuilding it here changes the feel of the whole GUI in one place. The
+	-- base duration is 0.15s and the slider scales it inversely with the chosen speed.
+	vape.AnimationSpeed = guipane:CreateSlider({
+		Name = 'Animation speed',
+		Min = 0.25,
+		Max = 3,
+		Decimal = 100,
+		Default = 1,
+		Function = function(value)
+			local speed = math.max(tonumber(value) or 1, 0.25)
+			local duration = math.clamp(0.15 / speed, 0.02, 1.2)
+			uipallet.Tween = TweenInfo.new(duration, Enum.EasingStyle.Linear)
+		end,
+		Tooltip = 'How fast menus and panels animate. Higher is quicker'
+	})
 	
 	vape.RainbowUpdateSpeed = guipane:CreateSlider({
 		Name = 'Rainbow update rate',
@@ -1936,6 +1953,17 @@ function vape:LoadGUI()
 		
 		function vape:UpdateTextGUI(afterload)
 			if not afterload and not vape.Loaded then return end
+			-- Re-entrancy guard. The body below measures text with getfontbounds for every
+			-- entry, and it is reached from option callbacks. A kit that flips several
+			-- sub-features at once used to run a full rebuild per flip, nested inside each
+			-- other, which froze the game. Coalesce every request into one pass instead.
+			if not afterload then
+				if vape.TextGUIRunning then
+					vape.TextGUIPending = true
+					return
+				end
+				vape.TextGUIRunning = true
+			end
 			if TextGUI.Button.Enabled then
 				local isRight = TextGUI.Children.AbsolutePosition.X > (gui.AbsoluteSize.X / 2)
 		
@@ -2117,6 +2145,16 @@ function vape:LoadGUI()
 			end
 		
 			self:UpdateGUI()
+
+			-- Release the guard and run one more pass if anything asked while we were
+			-- busy, so the final state is always correct without stacking rebuilds.
+			if not afterload then
+				vape.TextGUIRunning = false
+				if vape.TextGUIPending then
+					vape.TextGUIPending = false
+					vape:UpdateTextGUI()
+				end
+			end
 		end
 		
 		function TextGUI:UpdateColor(hue, sat, val, default)

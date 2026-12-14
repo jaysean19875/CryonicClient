@@ -7118,33 +7118,44 @@ end)
 
 --@aether-file Blatant/HitBoxes.lua
 run(function()
+    local HitBoxes
     local Mode
     local Expand
-    local objects, set = {}, nil
-    local oldSwing, newSwing
+    local Targets
+    local TargetPart
 
-    local function setQuery(on)
-        for _, part in objects do
-            part.CanQuery = on
-        end
+    -- The server's hit test reads the target's own parts, so the only reliable way
+    -- to make someone easier to hit is to resize their real part and restore it
+    -- afterwards. A welded proxy part is invisible to that test.
+    local modified = setmetatable({}, {__mode = 'k'})
+
+    local function restore(part)
+        local saved = modified[part]
+        if not saved then return end
+        modified[part] = nil
+        pcall(function()
+            part.Size = saved
+        end)
     end
 
-    local function createHitbox(ent)
-        if ent.Targetable and ent.Player then
-            local hitbox = Instance.new('Part')
-            hitbox.Size = Vector3.new(3, 6, 3) + Vector3.one * (Expand.Value / 5)
-            hitbox.Position = ent.RootPart.Position
-            hitbox.CanCollide = false
-            hitbox.CanTouch = false
-            hitbox.CanQuery = false
-            hitbox.Massless = true
-            hitbox.Transparency = 1
-            hitbox.Parent = ent.Character
-            local weld = Instance.new('Motor6D')
-            weld.Part0 = hitbox
-            weld.Part1 = ent.RootPart
-            weld.Parent = hitbox
-            objects[ent] = hitbox
+    local function restoreAll()
+        for part in modified do
+            restore(part)
+        end
+        table.clear(modified)
+    end
+
+    -- Sword only widens the RootPart, which is what a sword swing is tested against.
+    -- Player widens both the RootPart and the Head so any part works.
+    local function applyTo(part, amount)
+        if not part or not part.Parent then return end
+        if not modified[part] then
+            modified[part] = part.Size
+        end
+        local base = modified[part]
+        local size = base + Vector3.one * amount
+        if part.Size ~= size then
+            part.Size = size
         end
     end
 
@@ -7153,63 +7164,56 @@ run(function()
         ExtraText = function() return Mode.Value end,
         Function = function(callback)
             if callback then
-                if Mode.Value == 'Sword' then
-                    debug.setconstant(bedwars.SwordController.swingSwordInRegion, 6, (Expand.Value / 3))
-                    set = true
-                else
-                    local controller = bedwars.SwordController
-                    if controller and type(controller.swingSwordInRegion) == 'function' then
-                        oldSwing = controller.swingSwordInRegion
-                        newSwing = function(...)
-                            setQuery(true)
-                            local res = table.pack(pcall(oldSwing, ...))
-                            setQuery(false)
-                            if not res[1] then error(res[2], 0) end
-                            return table.unpack(res, 2, res.n)
+                repeat
+                    local amount = Expand.Value
+                    if amount > 0 then
+                        for _, v in entitylib.List do
+                            if v.Targetable then
+                                if not Targets.Players.Enabled and v.Player then continue end
+                                if not Targets.NPCs.Enabled and v.NPC then continue end
+                                if Mode.Value == 'Player' then
+                                    local head = v.Character and v.Character:FindFirstChild('Head')
+                                    applyTo(head, amount)
+                                end
+                                applyTo(v[TargetPart.Value], amount)
+                            end
                         end
-                        controller.swingSwordInRegion = newSwing
                     end
-                    HitBoxes:Clean(entitylib.Events.EntityAdded:Connect(createHitbox))
-                    HitBoxes:Clean(entitylib.Events.EntityRemoving:Connect(function(ent)
-                        if objects[ent] then
-                            objects[ent]:Destroy()
-                            objects[ent] = nil
-                        end
-                    end))
-                    for _, ent in entitylib.List do
-                        createHitbox(ent)
-                    end
-                end
+                    task.wait()
+                until not HitBoxes.Enabled
             else
-                if set then
-                    debug.setconstant(bedwars.SwordController.swingSwordInRegion, 6, 3.8)
-                    set = nil
-                end
-                if newSwing then
-                    local controller = bedwars.SwordController
-                    if controller and rawget(controller, 'swingSwordInRegion') == newSwing then
-                        controller.swingSwordInRegion = oldSwing
-                    end
-                    oldSwing, newSwing = nil, nil
-                end
-                for _, part in objects do
-                    part:Destroy()
-                end
-                table.clear(objects)
+                restoreAll()
             end
         end,
-        Tooltip = 'Expands attack hitbox'
+        Tooltip = 'Expands entity hitboxes so attacks are easier to land'
     })
+    -- Restore a target's parts the moment it leaves, otherwise a player who dies or
+    -- respawns keeps the enlarged part and the change leaks past the module.
+    HitBoxes:Clean(entitylib.Events.EntityRemoved:Connect(function(ent)
+        if not ent then return end
+        local part = ent[TargetPart and TargetPart.Value or 'RootPart']
+        local head = ent.Character and ent.Character:FindFirstChild('Head')
+        if part then restore(part) end
+        if head then restore(head) end
+    end))
+    Targets = HitBoxes:CreateTargets({ Players = true, NPCs = true })
     Mode = HitBoxes:CreateDropdown({
         Name = 'Mode',
         List = {'Sword', 'Player'},
+        Default = 'Sword',
         Function = function()
+            -- Rebuild with the new mode so leftovers from the old one are restored.
             if HitBoxes.Enabled then
-                HitBoxes:Toggle()
-                HitBoxes:Toggle()
+                restoreAll()
             end
         end,
-        Tooltip = 'Sword - raises your attack range\nPlayer - enlarges player hitboxes'
+        Tooltip = 'Sword - widens the part a sword swing is tested against\nPlayer - also widens the head, so any hitbox works'
+    })
+    TargetPart = HitBoxes:CreateDropdown({
+        Name = 'Part',
+        List = { 'RootPart', 'Head' },
+        Default = 'RootPart',
+        Tooltip = 'Which part of the target gets enlarged'
     })
     Expand = HitBoxes:CreateSlider({
         Name = 'Expand amount',
@@ -7217,19 +7221,8 @@ run(function()
         Max = 14.4,
         Default = 14.4,
         Decimal = 10,
-        Function = function(val)
-            if HitBoxes.Enabled then
-                if Mode.Value == 'Sword' then
-                    debug.setconstant(bedwars.SwordController.swingSwordInRegion, 6, (val / 3))
-                else
-                    for _, part in objects do
-                        part.Size = Vector3.new(3, 6, 3) + Vector3.one * (val / 5)
-                    end
-                end
-            end
-        end,
-        Suffix = function(val)
-            return val == 1 and 'stud' or 'studs'
+        Suffix = function(stu)
+            return stu == 1 and 'stud' or 'studs'
         end
     })
     HitBoxes:CreateButton({
@@ -7240,7 +7233,6 @@ run(function()
         end,
     })
 end)
-
 
 --@aether-file Blatant/KeepSprint.lua
 run(function()
@@ -32000,7 +31992,9 @@ run(function()
 					-- Prompts decay quickly, so react within a frame. This is only cheap
 					-- because the body iterates the collection() cache; never re-query
 					-- CollectionService from here.
-					task.wait()
+					-- Idle cheaply while a different kit is equipped instead of waking every frame
+					-- only to compare the kit name.
+					if store.equippedKit == 'hannah' then task.wait() else task.wait(0.25) end
 				until not AutoHannah.Enabled
 				table.clear(attempted)
 			end
@@ -34526,7 +34520,9 @@ run(function()
 							bedwars.AbilityController:useAbility('airbender_moving_tornado')
 						end
 					end
-					task.wait()
+					-- While another kit is equipped there is nothing to do, so idle at a slow
+					-- rate instead of waking every frame only to compare the kit name.
+					if store.equippedKit == 'airbender' then task.wait() else task.wait(0.25) end
 				until not AutoRamil.Enabled
 			end
 		end,
@@ -47620,6 +47616,11 @@ run(function()
 	local Color = {}
 	local Reference = {}
 	local Folder: Folder?
+	-- Last view state the labels were positioned for, so a frame where the camera has
+	-- not moved can skip every WorldToViewportPoint call.
+	local LastFrame = nil
+	local LastViewport = nil
+	local LastRefresh = 0
 
 	local Names: {[string]: string} = {
 		["glue_trap"] = "Gloop",
@@ -47709,6 +47710,16 @@ run(function()
 				end))
 
 				TrapESP:Clean(RunService.PreRender:Connect(function()
+					-- Recompute screen positions only when the view can have changed, plus a
+					-- slow forced refresh so a trap that moves on its own still updates.
+					-- WorldToViewportPoint once per trap per frame was the entire cost of
+					-- this module, and most frames the camera has not moved at all.
+					local ViewFrame = Camera.CFrame
+					local Viewport = Camera.ViewportSize
+					local Now = os.clock()
+					local Moved = ViewFrame ~= LastFrame or Viewport ~= LastViewport
+					if not Moved and Now - LastRefresh < 0.1 then return end
+					LastFrame, LastViewport, LastRefresh = ViewFrame, Viewport, Now
 					local LocalPosition = Entity.isAlive and Entity.character.RootPart.Position
 					for Block: BasePart, NameTag: TextLabel in Reference do
 						if not Block.Parent then
@@ -59695,191 +59706,6 @@ run(function()
   end
  })
 end)
-
---@aether-file World/Schematica.lua
-run(function()
-    local Schematica
-    local File
-    local Mode
-    local Transparency
-    local Rotation
-    local Mirror
-    local VerticalOffset
-    local Layer
-    local parts, guidata, poschecklist = {}, {}, {}
-    local point1, point2
-
-    for x = -3, 3, 3 do
-        for y = -3, 3, 3 do
-            for z = -3, 3, 3 do
-                if Vector3.new(x, y, z) ~= Vector3.zero then
-                    table.insert(poschecklist, Vector3.new(x, y, z))
-                end
-            end
-        end
-    end
-
-    local function checkAdjacent(pos)
-        for _, v in poschecklist do
-            if getPlacedBlock(pos + v) then return true end
-        end
-        return false
-    end
-
-    local function getPlacedBlocksInPoints(s, e)
-        local list, blocks = {}, bedwars.BlockController:getStore()
-        for x = (e.X > s.X and s.X or e.X), (e.X > s.X and e.X or s.X) do
-            for y = (e.Y > s.Y and s.Y or e.Y), (e.Y > s.Y and e.Y or s.Y) do
-                for z = (e.Z > s.Z and s.Z or e.Z), (e.Z > s.Z and e.Z or s.Z) do
-                    local vec = Vector3.new(x, y, z)
-                    local block = blocks:getBlockAt(vec)
-                    if block and block:GetAttribute('PlacedByUserId') == lplr.UserId then
-                        list[vec] = block
-                    end
-                end
-            end
-        end
-        return list
-    end
-
-    local function loadMaterials()
-        for _, v in guidata do
-            v:Destroy()
-        end
-        local suc, read = pcall(function()
-            return isfile(File.Value) and httpService:JSONDecode(readfile(File.Value))
-        end)
-
-        if suc and read then
-            local items = {}
-            for _, v in read do
-                items[v[2]] = (items[v[2]] or 0) + 1
-            end
-
-            for i, v in items do
-                local holder = Instance.new('Frame')
-                holder.Size = UDim2.new(1, 0, 0, 32)
-                holder.BackgroundTransparency = 1
-                holder.Parent = Schematica.Children
-                local icon = Instance.new('ImageLabel')
-                icon.Size = UDim2.fromOffset(24, 24)
-                icon.Position = UDim2.fromOffset(4, 4)
-                icon.BackgroundTransparency = 1
-                icon.Image = bedwars.getIcon({itemType = i}, true)
-                icon.Parent = holder
-                local text = Instance.new('TextLabel')
-                text.Size = UDim2.fromOffset(100, 32)
-                text.Position = UDim2.fromOffset(32, 0)
-                text.BackgroundTransparency = 1
-                local ownedItem = getItem(i)
-                local owned = ownedItem and ownedItem.amount or 0
-                text.Text = (bedwars.ItemMeta[i] and bedwars.ItemMeta[i].displayName or i)..': '..owned..' / '..v..(owned < v and '  missing '..(v - owned) or '')
-                text.TextXAlignment = Enum.TextXAlignment.Left
-                text.TextColor3 = uipallet.Text
-                text.TextSize = 14
-                text.FontFace = uipallet.Font
-                text.Parent = holder
-                table.insert(guidata, holder)
-            end
-            table.clear(read)
-            table.clear(items)
-        end
-    end
-
-    local function save()
-        if point1 and point2 then
-            local tab = getPlacedBlocksInPoints(point1, point2)
-            local savetab = {}
-            point1 = point1 * 3
-            for i, v in tab do
-                i = bedwars.BlockController:getBlockPosition(CFrame.lookAlong(point1, entitylib.character.RootPart.CFrame.LookVector):PointToObjectSpace(i * 3)) * 3
-                table.insert(savetab, {
-                    {
-                        x = i.X,
-                        y = i.Y,
-                        z = i.Z
-                    },
-                    v.Name
-                })
-            end
-            point1, point2 = nil, nil
-            writefile(File.Value, httpService:JSONEncode(savetab))
-            notif('Schematica', 'Saved '..getTableSize(tab)..' blocks', 5)
-            loadMaterials()
-            table.clear(tab)
-            table.clear(savetab)
-        else
-            local mouseinfo = bedwars.BlockBreaker.clientManager:getBlockSelector():getMouseInfo(0)
-            if mouseinfo and mouseinfo.target then
-                if point1 then
-                    point2 = mouseinfo.target.blockRef.blockPosition
-                    notif('Schematica', 'Selected position 2, toggle again near position 1 to save it', 3)
-                else
-                    point1 = mouseinfo.target.blockRef.blockPosition
-                    notif('Schematica', 'Selected position 1', 3)
-                end
-            end
-        end
-    end
-
-    local function load(read)
-        local mouseinfo = bedwars.BlockBreaker.clientManager:getBlockSelector():getMouseInfo(0)
-        if mouseinfo and mouseinfo.target then
-            local position = CFrame.new(mouseinfo.placementPosition * 3) * CFrame.Angles(0, math.rad(math.round(math.deg(math.atan2(-entitylib.character.RootPart.CFrame.LookVector.X, -entitylib.character.RootPart.CFrame.LookVector.Z)) / 45) * 45), 0)
-
-            for _, v in read do
-                local x, y, z = v[1].x, v[1].y, v[1].z
-                if Mirror.Enabled then x = -x end
-                local rotation = math.rad(tonumber(Rotation.Value) or 0)
-                local transformed = CFrame.Angles(0, rotation, 0):VectorToWorldSpace(Vector3.new(x, y + VerticalOffset.Value * 3, z))
-                if Layer.Value > 0 and math.floor(y / 3) + 1 ~= Layer.Value then continue end
-                local blockpos = bedwars.BlockController:getBlockPosition((position * CFrame.new(transformed)).p) * 3
-                if parts[blockpos] then continue end
-                local handler = bedwars.BlockController:getHandlerRegistry():getHandler(v[2]:find('wool') and getWool() or v[2])
-                if handler then
-                    local part = handler:place(blockpos / 3, 0)
-                    part.Transparency = Transparency.Value
-                    part.CanCollide = false
-                    part.Anchored = true
-                    part.Parent = workspace
-                    local existing = getPlacedBlock(blockpos)
-                    part.Color = existing and (existing.Name == v[2] and Color3.fromRGB(75, 200, 105) or Color3.fromRGB(230, 150, 45)) or Color3.fromRGB(225, 75, 85)
-                    parts[blockpos] = part
-                end
-            end
-            table.clear(read)
-
-            repeat
-                if entitylib.isAlive then
-                    local localPosition = entitylib.character.RootPart.Position
-                    for i, v in parts do
-                        local reachable = (i - localPosition).Magnitude < 60 and checkAdjacent(i)
-                        v.Color = reachable and Color3.fromRGB(225, 75, 85) or Color3.fromRGB(110, 110, 120)
-                        if reachable then
-                            if not Schematica.Enabled then break end
-                            if not getItem(v.Name) then continue end
-                            bedwars.placeBlock(i, v.Name, false)
-                            task.delay(0.1, function()
-                                local block = getPlacedBlock(i)
-                                if block then
-                                    v:Destroy()
-                                    parts[i] = nil
-                                end
-                            end)
-                        end
-                    end
-                end
-                task.wait()
-            until getTableSize(parts) <= 0
-
-            if getTableSize(parts) <= 0 and Schematica.Enabled then
-                notif('Schematica', 'Finished building', 5)
-                Schematica:Toggle()
-            end
-        end
-    end
-end)
-
 
 --@aether-file Utility/AutoEnchant.lua
 run(function()

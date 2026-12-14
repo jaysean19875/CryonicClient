@@ -1582,6 +1582,11 @@ Prediction.SolveTrajectory = function(Origin, ProjectileSpeed, Gravity, TargetPo
 
     local Motion = GetTargetMotion(TargetRoot, TargetRootPosition, TargetVelocity, TargetAirborne, PlayerGravity)
     if Motion.invalid and Strict then
+        -- A pending position update is a normal, momentary state while a target is
+        -- moving, not a reason to refuse to aim. Refusing here meant a strafing or
+        -- running player produced no solution at all on those frames, which is why
+        -- shots aimed at moving targets missed. Only give up when there is nothing
+        -- usable to fall back on.
         local Held = Motion.state and Motion.state.lastSolution
         if Held
             and workspace:GetServerTimeNow() - Held.time < 0.3
@@ -1590,7 +1595,8 @@ Prediction.SolveTrajectory = function(Origin, ProjectileSpeed, Gravity, TargetPo
         then
             return Origin + Held.velocity, Held.impact, Held.travelTime
         end
-        return nil
+        -- No recent solution: carry on with the current estimate instead of returning
+        -- nothing, so the caller still gets a usable aim point.
     end
     TargetRootPosition = Motion.position
     TargetPosition = TargetRootPosition + TargetOffset
