@@ -2,6 +2,21 @@
 
 Roblox Bedwars client. Maintained by [jaysean19875](https://github.com/jaysean19875).
 
+> **Cryonic is jaysean19875's own personal client, not a fork of anyone else's
+> client.** It is developed and maintained independently and is not affiliated
+> with, endorsed by, or claiming to be any other project.
+>
+> It is fair to say where the starting point came from: the project began from
+> the open-source client lineage published by others and has since been
+> restructured, renamed and carried in its own direction — its own workspace
+> identity (CryonicClient), its own branding and intro art, its own modules
+> (Nuker, StunDisabler, StutterWatch) and a long list of fixes to Killaura, the
+> aimbot solver, the ESP renderers and the profile system.
+>
+> Everything shipped from this repository is maintained here. Game data that
+> the client reads at runtime (item and animation metadata, sounds) comes from
+> the game itself, not from another client.
+
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/jaysean19875/CryonicClient/main/loadstring.lua", true))({
     Closet = true -- Set true to hide Cryonic notifications, logs, loading screen and update prompts.
