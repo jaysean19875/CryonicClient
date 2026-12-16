@@ -265,7 +265,7 @@ end
 local CLAIM_WINDOW = 1.5
 
 local function priorityFile()
-	return 'MeowClient/refill-priority.txt'
+	return 'CryonicClient/refill-priority.txt'
 end
 
 function Refill.Priority()

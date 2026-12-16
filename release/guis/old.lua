@@ -79,27 +79,27 @@ local uipallet = {
 }
 
 local getcustomassets = {
-	['MeowClient/assets/old/barlogo.png'] = 'rbxasset://barlogo.png',
-	['MeowClient/assets/old/blatanticon.png'] = 'rbxasset://blatanticon.png',
-	['MeowClient/assets/old/checkbox.png'] = 'rbxasset://checkbox.png',
-	['MeowClient/assets/old/combaticon.png'] = 'rbxasset://combaticon.png',
-	['MeowClient/assets/old/friendsicon.png'] = 'rbxasset://friendsicon.png',
-	['MeowClient/assets/old/guiicon.png'] = 'rbxasset://guiicon.png',
-	['MeowClient/assets/old/info.png'] = 'rbxasset://info.png',
-	['MeowClient/assets/old/pin.png'] = 'rbxasset://pin.png',
-	['MeowClient/assets/old/profilesicon.png'] = 'rbxasset://profilesicon.png',
-	['MeowClient/assets/old/rendericon.png'] = 'rbxasset://rendericon.png',
-	['MeowClient/assets/old/search.png'] = 'rbxasset://search.png',
-	['MeowClient/assets/old/settingsicon.png'] = 'rbxasset://settingsicon.png',
-	['MeowClient/assets/old/targetinfoicon.png'] = 'rbxasset://targetinfoicon.png',
-	['MeowClient/assets/old/textguiicon.png'] = 'rbxasset://textguiicon.png',
-	['MeowClient/assets/old/textv4.png'] = 'rbxasset://textv4.png',
-	['MeowClient/assets/old/textvape.png'] = 'rbxasset://textvape.png',
-	['MeowClient/assets/old/utilityicon.png'] = 'rbxasset://utilityicon.png',
-	['MeowClient/assets/old/vape.png'] = 'rbxassetid://14373395239',
-	['MeowClient/assets/old/worldicon.png'] = 'rbxasset://worldicon.png',
-	['MeowClient/assets/new/guivape.png'] = 'rbxassetid://14657521312',
-	['MeowClient/assets/new/guiv4.png'] = 'rbxassetid://14368322199'
+	['CryonicClient/assets/old/barlogo.png'] = 'rbxasset://barlogo.png',
+	['CryonicClient/assets/old/blatanticon.png'] = 'rbxasset://blatanticon.png',
+	['CryonicClient/assets/old/checkbox.png'] = 'rbxasset://checkbox.png',
+	['CryonicClient/assets/old/combaticon.png'] = 'rbxasset://combaticon.png',
+	['CryonicClient/assets/old/friendsicon.png'] = 'rbxasset://friendsicon.png',
+	['CryonicClient/assets/old/guiicon.png'] = 'rbxasset://guiicon.png',
+	['CryonicClient/assets/old/info.png'] = 'rbxasset://info.png',
+	['CryonicClient/assets/old/pin.png'] = 'rbxasset://pin.png',
+	['CryonicClient/assets/old/profilesicon.png'] = 'rbxasset://profilesicon.png',
+	['CryonicClient/assets/old/rendericon.png'] = 'rbxasset://rendericon.png',
+	['CryonicClient/assets/old/search.png'] = 'rbxasset://search.png',
+	['CryonicClient/assets/old/settingsicon.png'] = 'rbxasset://settingsicon.png',
+	['CryonicClient/assets/old/targetinfoicon.png'] = 'rbxasset://targetinfoicon.png',
+	['CryonicClient/assets/old/textguiicon.png'] = 'rbxasset://textguiicon.png',
+	['CryonicClient/assets/old/textv4.png'] = 'rbxasset://textv4.png',
+	['CryonicClient/assets/old/textvape.png'] = 'rbxasset://textvape.png',
+	['CryonicClient/assets/old/utilityicon.png'] = 'rbxasset://utilityicon.png',
+	['CryonicClient/assets/old/vape.png'] = 'rbxassetid://14373395239',
+	['CryonicClient/assets/old/worldicon.png'] = 'rbxasset://worldicon.png',
+	['CryonicClient/assets/new/guivape.png'] = 'rbxassetid://14657521312',
+	['CryonicClient/assets/new/guiv4.png'] = 'rbxassetid://14368322199'
 }
 
 local isfile = isfile or function(file)
@@ -111,7 +111,7 @@ end
 
 local configapi = {}
 configapi.Accents = {
-	Path = 'MeowClient/profiles/accent.txt',
+	Path = 'CryonicClient/profiles/accent.txt',
 	Stamp = table.concat({
 		math.round(accent.Hue * 1000),
 		math.round(accent.Sat * 1000),
@@ -284,12 +284,12 @@ end
 local function installedSourceRef()
 	local sharedRef = type(shared.AetherV2PublicRef) == 'string' and shared.AetherV2PublicRef:gsub('%s+', '') or ''
 	if sharedRef ~= '' then return sharedRef end
-	local commit = isfile('MeowClient/profiles/commit.txt') and readfile('MeowClient/profiles/commit.txt'):gsub('%s+', '') or ''
+	local commit = isfile('CryonicClient/profiles/commit.txt') and readfile('CryonicClient/profiles/commit.txt'):gsub('%s+', '') or ''
 	return commit ~= '' and commit or 'main'
 end
 
 local function remoteSourceUrl(path)
-	return assert(shared.MascotV4Source.Base, 'Configure MascotV4 hosting first')..path:gsub('^MeowClient/', '')
+	return assert(shared.MascotV4Source.Base, 'Configure MascotV4 hosting first')..path:gsub('^CryonicClient/', '')
 end
 
 local function validDownloadedFile(path, body)
@@ -341,7 +341,7 @@ end
 getcustomasset = function(path)
 	-- Resolve bundled assets beside the developer entrypoint, not the old install.
 	local sourceRoot = shared.VapeDeveloper and shared.MascotV4SourceRoot
-	if sourceRoot and type(path) == 'string' and path:sub(1, 16) == 'MeowClient/assets/' then
+	if sourceRoot and type(path) == 'string' and path:sub(1, 16) == 'CryonicClient/assets/' then
 		local localPath = sourceRoot..path:sub(10)
 		if isfile(localPath) then path = localPath end
 	end
@@ -427,7 +427,7 @@ local function removeTags(str)
 end
 
 do
-	local res = isfile('MeowClient/profiles/color.txt') and loadJson('MeowClient/profiles/color.txt')
+	local res = isfile('CryonicClient/profiles/color.txt') and loadJson('CryonicClient/profiles/color.txt')
 	if res then
 		uipallet.Main = res.Main and Color3.fromRGB(unpack(res.Main)) or uipallet.Main
 		uipallet.Text = res.Text and Color3.fromRGB(unpack(res.Text)) or uipallet.Text
@@ -694,7 +694,7 @@ components = {
 		expand.Size = UDim2.fromOffset(9, 5)
 		expand.Position = UDim2.fromOffset(4, 4)
 		expand.BackgroundTransparency = 1
-		expand.Image = getcustomasset('MeowClient/assets/new/expandicon.png')
+		expand.Image = getcustomasset('CryonicClient/assets/new/expandicon.png')
 		expand.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 		expand.Parent = expandbutton
 		local rainbow = Instance.new('TextButton')
@@ -1669,7 +1669,7 @@ components = {
 				local objectdotin = Instance.new('ImageLabel')
 				objectdotin.Size = UDim2.fromScale(1, 1)
 				objectdotin.BackgroundTransparency = 1
-				objectdotin.Image = getcustomasset('MeowClient/assets/old/checkbox.png')
+				objectdotin.Image = getcustomasset('CryonicClient/assets/old/checkbox.png')
 				objectdotin.ImageColor3 = uipallet.Text
 				objectdotin.Parent = objectdot
 				local objecttitle = Instance.new('TextLabel')
@@ -1918,7 +1918,7 @@ components = {
 		arrow.Size = UDim2.fromOffset(12, 6)
 		arrow.Position = UDim2.new(1, -56, 0, 10)
 		arrow.BackgroundTransparency = 1
-		arrow.Image = getcustomasset('MeowClient/assets/new/rangearrow.png')
+		arrow.Image = getcustomasset('CryonicClient/assets/new/rangearrow.png')
 		arrow.ImageColor3 = color.Light(uipallet.Main, 0.14)
 		arrow.Parent = slider
 		optionsettings.Function = optionsettings.Function or function() end
@@ -2109,7 +2109,7 @@ function mainapi:CreateBar()
 	logo.Size = UDim2.fromOffset(92, 25)
 	logo.Position = UDim2.fromOffset(11, 8)
 	logo.BackgroundTransparency = 1
-	logo.Image = getcustomasset('MeowClient/assets/old/barlogo.png')
+	logo.Image = getcustomasset('CryonicClient/assets/old/barlogo.png')
 	logo.ImageColor3 = uipallet.Text
 	logo.Parent = bar
 	local settingsbutton = Instance.new('TextButton')
@@ -2125,7 +2125,7 @@ function mainapi:CreateBar()
 	settingsicon.Size = UDim2.fromOffset(26, 26)
 	settingsicon.Position = UDim2.fromOffset(4, 4)
 	settingsicon.BackgroundTransparency = 1
-	settingsicon.Image = getcustomasset('MeowClient/assets/old/settingsicon.png')
+	settingsicon.Image = getcustomasset('CryonicClient/assets/old/settingsicon.png')
 	settingsicon.ImageColor3 = uipallet.Text
 	settingsicon.Parent = settingsbutton
 	local children = Instance.new('Frame')
@@ -2142,7 +2142,7 @@ function mainapi:CreateBar()
 	local searchbutton = settingsbutton:Clone()
 	searchbutton.Position = UDim2.fromOffset(144, 4)
 	searchbutton.Parent = bar
-	searchbutton.ImageLabel.Image = getcustomasset('MeowClient/assets/old/search.png')
+	searchbutton.ImageLabel.Image = getcustomasset('CryonicClient/assets/old/search.png')
 
 	function categoryapi:CreateBind()
 		local optionapi = {}
@@ -2885,7 +2885,7 @@ function mainapi:CreateOverlay(categorysettings)
 	pin.Position = UDim2.new(1, -23, 0, 11)
 	pin.BackgroundTransparency = 1
 	pin.AutoButtonColor = false
-	pin.Image = getcustomasset('MeowClient/assets/old/pin.png')
+	pin.Image = getcustomasset('CryonicClient/assets/old/pin.png')
 	pin.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 	pin.Parent = window
 	local customchildren = Instance.new('Frame')
@@ -3077,8 +3077,8 @@ function mainapi:CreateCategoryList(categorysettings)
 				if ind then
 					if val ~= 'default' then
 						table.remove(mainapi.Profiles, ind)
-						if isfile('MeowClient/profiles/'..val..mainapi.Place..'.txt') and delfile then
-							delfile('MeowClient/profiles/'..val..mainapi.Place..'.txt')
+						if isfile('CryonicClient/profiles/'..val..mainapi.Place..'.txt') and delfile then
+							delfile('CryonicClient/profiles/'..val..mainapi.Place..'.txt')
 						end
 					end
 				else
@@ -3204,7 +3204,7 @@ function mainapi:CreateCategoryList(categorysettings)
 				local objectdotin = Instance.new('ImageLabel')
 				objectdotin.Size = UDim2.fromScale(1, 1)
 				objectdotin.BackgroundTransparency = 1
-				objectdotin.Image = getcustomasset('MeowClient/assets/old/checkbox.png')
+				objectdotin.Image = getcustomasset('CryonicClient/assets/old/checkbox.png')
 				objectdotin.ImageColor3 = uipallet.Text
 				objectdotin.Parent = objectdot
 				local objecttitle = Instance.new('TextLabel')
@@ -3344,7 +3344,7 @@ function mainapi:CreateNotification(title, text, duration, type)
 		iconshadow.Position = UDim2.fromOffset(1, 3)
 		iconshadow.ZIndex = 5
 		iconshadow.BackgroundTransparency = 1
-		iconshadow.Image = getcustomasset('MeowClient/assets/old/info.png')
+		iconshadow.Image = getcustomasset('CryonicClient/assets/old/info.png')
 		iconshadow.ImageColor3 = Color3.new()
 		iconshadow.ImageTransparency = 0.5
 		iconshadow.Parent = notification
@@ -3419,8 +3419,8 @@ function mainapi:Load(skipgui, profile)
 	local guidata = {}
 	local savecheck = true
 
-	if isfile('MeowClient/profiles/'..game.GameId..'.gui.txt') then
-		guidata = loadJson('MeowClient/profiles/'..game.GameId..'.gui.txt')
+	if isfile('CryonicClient/profiles/'..game.GameId..'.gui.txt') then
+		guidata = loadJson('CryonicClient/profiles/'..game.GameId..'.gui.txt')
 		if not guidata then
 			guidata = {Categories = {}}
 			self:CreateNotification('AetherV2', 'Failed to load GUI settings.', 10, 'alert')
@@ -3465,8 +3465,8 @@ function mainapi:Load(skipgui, profile)
 	}}
 	self.Categories.Profiles:ChangeValue()
 
-	local profilePath = 'MeowClient/configs/'..self.Profile..self.Place..'.json'
-	if not isfile(profilePath) then profilePath = 'MeowClient/profiles/'..self.Profile..self.Place..'.txt' end
+	local profilePath = 'CryonicClient/configs/'..self.Profile..self.Place..'.json'
+	if not isfile(profilePath) then profilePath = 'CryonicClient/profiles/'..self.Profile..self.Place..'.txt' end
 
 	if isfile(profilePath) then
 		local savedata = loadJson(profilePath)
@@ -3559,7 +3559,7 @@ function mainapi:Load(skipgui, profile)
 		image.Size = UDim2.fromOffset(26, 26)
 		image.Position = UDim2.fromOffset(3, 3)
 		image.BackgroundTransparency = 1
-		image.Image = getcustomasset('MeowClient/assets/old/vape.png')
+		image.Image = getcustomasset('CryonicClient/assets/old/vape.png')
 		image.Parent = button
 		self.VapeButton = button
 		button.MouseButton1Click:Connect(function()
@@ -3652,9 +3652,9 @@ function mainapi:Save(newprofile)
 		}
 	end
 
-	writefile('MeowClient/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode(guidata))
-	writefile('MeowClient/profiles/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(savedata))
-	writefile('MeowClient/configs/'..self.Profile..self.Place..'.json', httpService:JSONEncode(savedata))
+	writefile('CryonicClient/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode(guidata))
+	writefile('CryonicClient/profiles/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(savedata))
+	writefile('CryonicClient/configs/'..self.Profile..self.Place..'.json', httpService:JSONEncode(savedata))
 end
 
 function mainapi:SaveOptions(object, savedoptions)
@@ -3776,7 +3776,7 @@ function mainapi:DownloadRepoConfigs()
 			return finish('The repo has no configs published yet', 'alert')
 		end
 
-		local guipath = 'MeowClient/profiles/'..game.GameId..'.gui.txt'
+		local guipath = 'CryonicClient/profiles/'..game.GameId..'.gui.txt'
 		local guidata = isfile(guipath) and loadJson(guipath) or {}
 		if type(guidata) ~= 'table' then guidata = {} end
 		guidata.Profiles = guidata.Profiles or self.Profiles or {{Name = 'default', Bind = {}}}
@@ -3794,8 +3794,8 @@ function mainapi:DownloadRepoConfigs()
 				config = httpService:JSONEncode(config)
 			end
 			if type(config) ~= 'string' or config == '' then continue end
-			pcall(writefile, 'MeowClient/configs/'..name..self.Place..'.json', config)
-			pcall(writefile, 'MeowClient/profiles/'..name..self.Place..'.txt', config)
+			pcall(writefile, 'CryonicClient/configs/'..name..self.Place..'.json', config)
+			pcall(writefile, 'CryonicClient/profiles/'..name..self.Place..'.txt', config)
 			local listedAlready = false
 			for _, profile in guidata.Profiles do
 				if profile.Name == name then
@@ -3965,50 +3965,50 @@ end))
 
 mainapi:CreateCategory({
 	Name = 'GUI',
-	Icon = getcustomasset('MeowClient/assets/old/guiicon.png')
+	Icon = getcustomasset('CryonicClient/assets/old/guiicon.png')
 })
 local combat = mainapi:CreateCategory({
 	Name = 'Combat',
-	Icon = getcustomasset('MeowClient/assets/old/combaticon.png')
+	Icon = getcustomasset('CryonicClient/assets/old/combaticon.png')
 })
 mainapi:CreateCategory({
 	Name = 'Blatant',
-	Icon = getcustomasset('MeowClient/assets/old/blatanticon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/blatanticon.png'),
 	WindowSize = 164
 })
 mainapi:CreateCategory({
 	Name = 'Render',
-	Icon = getcustomasset('MeowClient/assets/old/rendericon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/rendericon.png'),
 	WindowSize = 196
 })
 mainapi:CreateCategory({
 	Name = 'Legit',
-	Icon = getcustomasset('MeowClient/assets/old/rendericon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/rendericon.png'),
 	WindowSize = 196
 })
 mainapi:CreateCategory({
 	Name = 'Utility',
-	Icon = getcustomasset('MeowClient/assets/old/utilityicon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/utilityicon.png'),
 	WindowSize = 164
 })
 mainapi:CreateCategory({
 	Name = 'World',
-	Icon = getcustomasset('MeowClient/assets/old/worldicon.png')
+	Icon = getcustomasset('CryonicClient/assets/old/worldicon.png')
 })
 mainapi:CreateCategory({
 	Name = 'Inventory',
-	Icon = getcustomasset('MeowClient/assets/old/worldicon.png')
+	Icon = getcustomasset('CryonicClient/assets/old/worldicon.png')
 })
 mainapi:CreateCategory({
 	Name = 'Minigames',
-	Icon = getcustomasset('MeowClient/assets/old/worldicon.png')
+	Icon = getcustomasset('CryonicClient/assets/old/worldicon.png')
 })
 mainapi.Legit = mainapi:CreateLegit({
 	Name = 'Legit'
 })
 local settingspane = mainapi:CreateCategory({
 	Name = 'Settings',
-	Icon = getcustomasset('MeowClient/assets/old/settingsicon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/settingsicon.png'),
 	WindowSize = 166
 })
 
@@ -4021,7 +4021,7 @@ local friendscolor = {
 }
 local friendssettings = {
 	Name = 'Friends',
-	Icon = getcustomasset('MeowClient/assets/old/friendsicon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/friendsicon.png'),
 	Placeholder = 'Roblox username',
 	WindowSize = 250,
 	Function = function()
@@ -4063,7 +4063,7 @@ mainapi:Clean(friends.ColorUpdate)
 
 mainapi:CreateCategoryList({
 	Name = 'Profiles',
-	Icon = getcustomasset('MeowClient/assets/old/profilesicon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/profilesicon.png'),
 	Placeholder = 'Type name',
 	WindowSize = 250,
 	Profiles = true
@@ -4072,7 +4072,7 @@ mainapi:CreateCategoryList({
 local targets
 targets = mainapi:CreateCategoryList({
 	Name = 'Targets',
-	Icon = getcustomasset('MeowClient/assets/old/friendsicon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/friendsicon.png'),
 	Placeholder = 'Roblox username',
 	WindowSize = 250,
 	Function = function()
@@ -4221,12 +4221,12 @@ topbar:CreateDropdown({
 	List = inputService.TouchEnabled and {'new', 'old'} or {'new', 'old', 'rise'},
 	Function = function(val, mouse)
 		if mouse then
-			writefile('MeowClient/profiles/gui.txt', val)
+			writefile('CryonicClient/profiles/gui.txt', val)
 			shared.vapereload = true
 			if shared.VapeDeveloper then
-				loadstring(readfile('MeowClient/main.lua'), 'main')(license)
+				loadstring(readfile('CryonicClient/main.lua'), 'main')(license)
 			else
-				loadstring(game:HttpGet(remoteSourceUrl('MeowClient/main.lua'), true), 'main')(license)
+				loadstring(game:HttpGet(remoteSourceUrl('CryonicClient/main.lua'), true), 'main')(license)
 			end
 		end
 	end,
@@ -4261,8 +4261,8 @@ topbar:CreateButton({
 
 		local profile = mainapi.Profile or 'default'
 		for _, path in {
-			'MeowClient/configs/'..profile..mainapi.Place..'.json',
-			'MeowClient/profiles/'..profile..mainapi.Place..'.txt'
+			'CryonicClient/configs/'..profile..mainapi.Place..'.json',
+			'CryonicClient/profiles/'..profile..mainapi.Place..'.txt'
 		} do
 			if isfile(path) and delfile then
 				pcall(delfile, path)
@@ -4278,7 +4278,7 @@ topbar:CreateButton({
 		if #profiles == 0 then
 			profiles = {{Name = 'default', Bind = {}}}
 		end
-		pcall(writefile, 'MeowClient/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode({
+		pcall(writefile, 'CryonicClient/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode({
 			Categories = {},
 			Profile = profile,
 			Profiles = profiles,
@@ -4286,11 +4286,11 @@ topbar:CreateButton({
 		}))
 
 		for path, value in {
-			['MeowClient/profiles/forcegame.txt'] = 'false',
-			['MeowClient/profiles/forcegameid.txt'] = tostring(game.PlaceId),
-			['MeowClient/profiles/hide.txt'] = 'false',
-			['MeowClient/profiles/disableloading.txt'] = 'false',
-			['MeowClient/profiles/gui.txt'] = 'new'
+			['CryonicClient/profiles/forcegame.txt'] = 'false',
+			['CryonicClient/profiles/forcegameid.txt'] = tostring(game.PlaceId),
+			['CryonicClient/profiles/hide.txt'] = 'false',
+			['CryonicClient/profiles/disableloading.txt'] = 'false',
+			['CryonicClient/profiles/gui.txt'] = 'new'
 		} do
 			pcall(writefile, path, value)
 		end
@@ -4300,9 +4300,9 @@ topbar:CreateButton({
 
 		shared.vapereload = true
 		if shared.VapeDeveloper then
-			loadstring(readfile('MeowClient/main.lua'), 'main')(license)
+			loadstring(readfile('CryonicClient/main.lua'), 'main')(license)
 		else
-			loadstring(game:HttpGet(remoteSourceUrl('MeowClient/main.lua'), true), 'main')(license)
+			loadstring(game:HttpGet(remoteSourceUrl('CryonicClient/main.lua'), true), 'main')(license)
 		end
 	end,
 	Tooltip = 'Wipes everything saved for this config and reloads on defaults'
@@ -4371,9 +4371,9 @@ topbar:CreateButton({
 	Function = function()
 		shared.vapereload = true
 		if shared.VapeDeveloper then
-			loadstring(readfile('MeowClient/main.lua'), 'main')(license)
+			loadstring(readfile('CryonicClient/main.lua'), 'main')(license)
 		else
-			loadstring(game:HttpGet(remoteSourceUrl('MeowClient/main.lua'), true), 'main')(license)
+			loadstring(game:HttpGet(remoteSourceUrl('CryonicClient/main.lua'), true), 'main')(license)
 		end
 	end,
 	Tooltip = 'Reloads vape for debugging purposes'
@@ -4540,7 +4540,7 @@ mainapi.Libraries.targetinfo = targetinfo
 
 local textgui = mainapi:CreateOverlay({
 	Name = 'Text GUI',
-	Icon = getcustomasset('MeowClient/assets/old/textguiicon.png'),
+	Icon = getcustomasset('CryonicClient/assets/old/textguiicon.png'),
 	WindowSize = 178,
 	Function = function()
 		mainapi:UpdateTextGUI()
@@ -4620,8 +4620,8 @@ local textguimodules = textgui:CreateToggle({
 textguimoduleslist = textgui:CreateTextList({
 	Name = 'Blacklist',
 	Tooltip = 'Name of module to hide',
-	Icon = getcustomasset('MeowClient/assets/new/blockedicon.png'),
-	Tab = getcustomasset('MeowClient/assets/new/blockedtab.png'),
+	Icon = getcustomasset('CryonicClient/assets/new/blockedicon.png'),
+	Tab = getcustomasset('CryonicClient/assets/new/blockedtab.png'),
 	TabSize = UDim2.fromOffset(21, 16),
 	Color = Color3.fromRGB(250, 50, 56),
 	Function = function()
@@ -4660,7 +4660,7 @@ CryonicArtwork.ScaleType = Enum.ScaleType.Stretch
 CryonicArtwork.ResampleMode = Enum.ResamplerMode.Default
 CryonicArtwork.ImageColor3 = Color3.new(1, 1, 1)
 CryonicArtwork.ImageTransparency = 0
-CryonicArtwork.Image = getcustomasset('MeowClient/assets/new/mascotv4-watermark-white-v2.png')
+CryonicArtwork.Image = getcustomasset('CryonicClient/assets/new/mascotv4-watermark-white-v2.png')
 CryonicArtwork.Parent = VapeLogo
 VapeLogo.Parent = textgui.Children
 
@@ -4683,7 +4683,7 @@ VapeLogoV4.Position = UDim2.new(1, 1, 0, -2)
 VapeLogoV4.BackgroundColor3 = Color3.new()
 VapeLogoV4.BackgroundTransparency = 1
 VapeLogoV4.BorderSizePixel = 0
-VapeLogoV4.Image = getcustomasset('MeowClient/assets/new/guiv4.png')
+VapeLogoV4.Image = getcustomasset('CryonicClient/assets/new/guiv4.png')
 -- MascotV4 already includes the version in its wordmark.
 VapeLogoV4.Visible = false
 VapeLogoV4.Parent = VapeLogo
@@ -4963,7 +4963,7 @@ mainapi:Clean(inputService.InputEnded:Connect(function(inputObj)
 end))
 
 function mainapi:CreateWelcome()
-	local seenpath = 'MeowClient/profiles/welcome.txt'
+	local seenpath = 'CryonicClient/profiles/welcome.txt'
 	if isfile(seenpath) then return end
 
 	local card = Instance.new('Frame')

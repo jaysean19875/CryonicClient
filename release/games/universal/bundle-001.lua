@@ -71,7 +71,7 @@ local function addBlur(parent)
 	blur.Size = UDim2.new(1, 89, 1, 52)
 	blur.Position = UDim2.fromOffset(-48, -31)
 	blur.BackgroundTransparency = 1
-	blur.Image = getcustomasset('MeowClient/assets/new/blur.png')
+	blur.Image = getcustomasset('CryonicClient/assets/new/blur.png')
 	blur.ScaleType = Enum.ScaleType.Slice
 	blur.SliceCenter = Rect.new(52, 31, 261, 502)
 	blur.Parent = parent
@@ -281,7 +281,7 @@ vape:Clean(lplr.OnTeleport:Connect(function()
 	end
 end))
 
-vape.Libraries.string = loadstring(downloadFile('MeowClient/libraries/string.lua'), 'string')()
+vape.Libraries.string = loadstring(downloadFile('CryonicClient/libraries/string.lua'), 'string')()
 local frictionTable, oldfrict, entitylib = {}, {}
 local function updateVelocity()
 	if getTableSize(frictionTable) > 0 then
@@ -313,10 +313,10 @@ local function motorMove(target, cf)
 	task.delay(0, part.Destroy, part)
 end
 
-local hash = loadstring(downloadFile('MeowClient/libraries/hash.lua'), 'hash')()
+local hash = loadstring(downloadFile('CryonicClient/libraries/hash.lua'), 'hash')()
 getgenv().used_init = true
-local prediction = loadstring(downloadFile('MeowClient/libraries/prediction.lua'), 'prediction')()
-entitylib = loadstring(downloadFile('MeowClient/libraries/entity.lua'), 'entitylibrary')()
+local prediction = loadstring(downloadFile('CryonicClient/libraries/prediction.lua'), 'prediction')()
+entitylib = loadstring(downloadFile('CryonicClient/libraries/entity.lua'), 'entitylibrary')()
 local whitelist = {
 	customtags = {},
 	data = {WhitelistedUsers = {}},
@@ -325,7 +325,7 @@ local whitelist = {
 }
 do
 	local ok, profiler = pcall(function()
-		return shared.AetherProfiler or loadstring(downloadFile('MeowClient/libraries/profiler.lua'), 'profiler')()
+		return shared.AetherProfiler or loadstring(downloadFile('CryonicClient/libraries/profiler.lua'), 'profiler')()
 	end)
 	if ok and type(profiler) == 'table' then
 		vape.Libraries.profiler = profiler
@@ -333,7 +333,7 @@ do
 	end
 end
 local task = vape.Libraries.profiler and vape.Libraries.profiler.Task or task
-vape.Libraries.fovcircle = loadstring(downloadFile('MeowClient/libraries/fovcircle.lua'), 'fovcircle')()
+vape.Libraries.fovcircle = loadstring(downloadFile('CryonicClient/libraries/fovcircle.lua'), 'fovcircle')()
 vape.Libraries.entity = entitylib
 vape.Libraries.whitelist = whitelist
 vape.Libraries.prediction = prediction
@@ -566,14 +566,14 @@ run(function()
 end)
 
 run(function()
-	local createTags = loadstring(downloadFile('MeowClient/libraries/chattags.lua'), 'chattags')()
+	local createTags = loadstring(downloadFile('CryonicClient/libraries/chattags.lua'), 'chattags')()
 	local tags = createTags({
 		Decode = function(body) return httpService:JSONDecode(body) end,
 		NewProperties = function() return Instance.new('TextChatMessageProperties') end
 	})
 	vape.Libraries.chattags = tags
 	vape:Clean(function() tags:Destroy() end)
-	local createNameplateTags = loadstring(downloadFile('MeowClient/libraries/nameplatetags.lua'), 'nameplatetags')()
+	local createNameplateTags = loadstring(downloadFile('CryonicClient/libraries/nameplatetags.lua'), 'nameplatetags')()
 	local nameplateTags = createNameplateTags(tags, playersService, lplr:FindFirstChildOfClass('PlayerGui'), workspace, runService)
 	vape:Clean(function() nameplateTags:Destroy() end)
 	-- This adapter supplies cosmetic name tags only; whitelist:get and all
@@ -587,7 +587,7 @@ run(function()
 			return service[key]
 		end)
 	end
-	local tagCache = 'MeowClient/profiles/chat-tags-cache.json'
+	local tagCache = 'CryonicClient/profiles/chat-tags-cache.json'
 	local cacheOk, cachedTags = pcall(readfile, tagCache)
 	local hasCachedTags = cacheOk and tags:Load(cachedTags)
 	if hasCachedTags and entitylib and entitylib.refresh then entitylib.refresh() end
@@ -677,7 +677,7 @@ run(function()
 
 	Radar = vape:CreateOverlay({
 		Name = 'Radar',
-		Icon = getcustomasset('MeowClient/assets/new/radaricon.png'),
+		Icon = getcustomasset('CryonicClient/assets/new/radaricon.png'),
 		Size = UDim2.fromOffset(14, 14),
 		Position = UDim2.fromOffset(12, 13),
 		Function = function(callback)
@@ -843,7 +843,7 @@ run(function()
 
 	SessionInfo = vape:CreateOverlay({
 		Name = 'Session Info',
-		Icon = getcustomasset('MeowClient/assets/new/textguiicon.png'),
+		Icon = getcustomasset('CryonicClient/assets/new/textguiicon.png'),
 		Size = UDim2.fromOffset(16, 12),
 		Position = UDim2.fromOffset(12, 14),
 		Function = function(callback)
@@ -919,8 +919,8 @@ run(function()
 	Hide = SessionInfo:CreateTextList({
 		Name = 'Blacklist',
 		Tooltip = 'Name of entry to hide',
-		Icon = getcustomasset('MeowClient/assets/new/blockedicon.png'),
-		Tab = getcustomasset('MeowClient/assets/new/blockedtab.png'),
+		Icon = getcustomasset('CryonicClient/assets/new/blockedicon.png'),
+		Tab = getcustomasset('CryonicClient/assets/new/blockedtab.png'),
 		TabSize = UDim2.fromOffset(21, 16),
 		Color = Color3.fromRGB(250, 50, 56),
 	})
@@ -1141,7 +1141,7 @@ run(function()
 
 	Keybinds = vape:CreateOverlay({
 		Name = 'Keybinds',
-		Icon = getcustomasset('MeowClient/assets/new/bind.png'),
+		Icon = getcustomasset('CryonicClient/assets/new/bind.png'),
 		Size = UDim2.fromOffset(12, 12),
 		Position = UDim2.fromOffset(13, 14),
 		Function = function(callback)
@@ -1198,8 +1198,8 @@ run(function()
 	Hide = Keybinds:CreateTextList({
 		Name = 'Blacklist',
 		Tooltip = 'Name of a module to leave out',
-		Icon = getcustomasset('MeowClient/assets/new/blockedicon.png'),
-		Tab = getcustomasset('MeowClient/assets/new/blockedtab.png'),
+		Icon = getcustomasset('CryonicClient/assets/new/blockedicon.png'),
+		Tab = getcustomasset('CryonicClient/assets/new/blockedtab.png'),
 		TabSize = UDim2.fromOffset(21, 16),
 		Color = Color3.fromRGB(250, 50, 56)
 	})
@@ -4563,7 +4563,7 @@ run(function()
 	arrow.BackgroundTransparency = 1
 	arrow.BorderSizePixel = 0
 	arrow.Visible = false
-	arrow.Image = getcustomasset('MeowClient/assets/new/arrowmodule.png')
+	arrow.Image = getcustomasset('CryonicClient/assets/new/arrowmodule.png')
 	arrow.ImageColor3 = entitylib.getEntityColor(ent) or Color3.fromHSV(Color.Hue, Color.Sat, Color.Value)
 	arrow.Parent = Folder
 	Reference[ent] = arrow
@@ -8964,7 +8964,7 @@ run(function()
     local shakeClock, firstFrame = 0, true
     local lastPos, lastYaw
     local keyframes, playback = {}, nil
-    local pathFolder = 'MeowClient/profiles/camera-paths'
+    local pathFolder = 'CryonicClient/profiles/camera-paths'
 
     local function safePathName()
         return tostring(PathName and PathName.Value or ''):gsub('[^%w%-%_ ]', ''):sub(1, 40)
@@ -10710,7 +10710,7 @@ run(function()
 	local speed, angle = 0, math.rad(6)
 	local SEGMENTS, HEIGHT = 16, 4
 	local OVERLAP = 0.024
-	local createPhysics = loadstring(downloadFile('MeowClient/libraries/capephysics.lua'), 'capephysics')()
+	local createPhysics = loadstring(downloadFile('CryonicClient/libraries/capephysics.lua'), 'capephysics')()
 	local cloth = createPhysics(SEGMENTS, HEIGHT)
 	local wasWavy = true
 	local textures = {}
@@ -10719,7 +10719,7 @@ run(function()
 	local function applyTexture()
 		if not part or not Texture then return end
 		local style = files[Texture.Value] and Texture.Value or 'Vape'
-		if not textures[style] then textures[style] = getcustomasset('MeowClient/assets/new/capes/'..files[style]..'.png') end
+		if not textures[style] then textures[style] = getcustomasset('CryonicClient/assets/new/capes/'..files[style]..'.png') end
 		for _, image in images do image.Image = textures[style] end
 	end
 
@@ -11359,7 +11359,7 @@ run(function()
 	local Arrow: ImageLabel = Instance.new("ImageLabel")
 	Arrow.AnchorPoint = Vector2.new(0.5, 0)
 	Arrow.BackgroundTransparency = 1
-	Arrow.Image = GetVapeAsset(`MeowClient/assets/new/compassarrow.png`)
+	Arrow.Image = GetVapeAsset(`CryonicClient/assets/new/compassarrow.png`)
 	Arrow.Position = UDim2.fromOffset(StripCentre, 15)
 	Arrow.Size = UDim2.fromOffset(19, 32)
 	Arrow.Parent = Strip
@@ -11409,7 +11409,7 @@ run(function()
 	local Last = {}
 	local PositiveColor: Color3 = Color3.fromRGB(5, 134, 105)
 	local NegativeColor: Color3 = Color3.fromRGB(250, 50, 56)
-	local TriangleArrow: string = GetVapeAsset(`MeowClient/assets/new/triangle.png`)
+	local TriangleArrow: string = GetVapeAsset(`CryonicClient/assets/new/triangle.png`)
 	local DigitWidth: number = GetFontBounds("0", 19, UIPallet.Font).X
 	local Holder, Horizontal, Vertical
 	local HorizontalMaterial, VerticalMaterial
@@ -12443,10 +12443,10 @@ run(function()
 	local LeftClicks: {number} = {}
 	local RightClicks: {number} = {}
 	local ArrowIcons: {[string]: string} = {
-		W = GetVapeAsset(`MeowClient/assets/new/key_up.png`),
-		A = GetVapeAsset(`MeowClient/assets/new/key_left.png`),
-		S = GetVapeAsset(`MeowClient/assets/new/key_down.png`),
-		D = GetVapeAsset(`MeowClient/assets/new/key_right.png`)
+		W = GetVapeAsset(`CryonicClient/assets/new/key_up.png`),
+		A = GetVapeAsset(`CryonicClient/assets/new/key_left.png`),
+		S = GetVapeAsset(`CryonicClient/assets/new/key_down.png`),
+		D = GetVapeAsset(`CryonicClient/assets/new/key_right.png`)
 	}
 	local Keybinds: {[Enum.KeyCode]: string} = {
 		[Enum.KeyCode.W] = "W",
@@ -12807,19 +12807,19 @@ run(function()
 	MouseIcons.Parent = Holder
 	LeftMouseIcon = Instance.new("ImageLabel")
 	LeftMouseIcon.BackgroundTransparency = 1
-	LeftMouseIcon.Image = GetVapeAsset(`MeowClient/assets/new/key_lmb.png`)
+	LeftMouseIcon.Image = GetVapeAsset(`CryonicClient/assets/new/key_lmb.png`)
 	LeftMouseIcon.ImageColor3 = ReleasedBackground
 	LeftMouseIcon.Name = "LMB"
 	LeftMouseIcon.Size = UDim2.fromOffset(50.2, 48)
 	LeftMouseIcon.Parent = MouseIcons
 	RightMouseIcon = LeftMouseIcon:Clone()
-	RightMouseIcon.Image = GetVapeAsset(`MeowClient/assets/new/key_rmb.png`)
+	RightMouseIcon.Image = GetVapeAsset(`CryonicClient/assets/new/key_rmb.png`)
 	RightMouseIcon.Name = "RMB"
 	RightMouseIcon.Position = UDim2.fromOffset(40, 0)
 	RightMouseIcon.Parent = MouseIcons
 	MiddleMouseIcon = Instance.new("ImageLabel")
 	MiddleMouseIcon.BackgroundTransparency = 1
-	MiddleMouseIcon.Image = GetVapeAsset(`MeowClient/assets/new/key_mmb.png`)
+	MiddleMouseIcon.Image = GetVapeAsset(`CryonicClient/assets/new/key_mmb.png`)
 	MiddleMouseIcon.ImageColor3 = Color3.fromRGB(225, 225, 225)
 	MiddleMouseIcon.Name = "MMB"
 	MiddleMouseIcon.Position = UDim2.fromOffset(43, 14)
@@ -15101,13 +15101,13 @@ run(function()
 		local function line(text) report[#report + 1] = text end
 		local version = '3.2'
 		pcall(function()
-			local body = readfile('MeowClient/profiles/version.txt')
+			local body = readfile('CryonicClient/profiles/version.txt')
 			local value = body and body:match('version%s*=%s*([^\r\n]+)')
 			if value then version = value:gsub('%s+$', '') end
 		end)
 		local commit = 'unknown'
 		pcall(function()
-			local body = readfile('MeowClient/profiles/commit.txt')
+			local body = readfile('CryonicClient/profiles/commit.txt')
 			if type(body) == 'string' and body ~= '' then commit = body:gsub('%s+', '') end
 		end)
 		local executor = 'Unknown'
@@ -15248,7 +15248,7 @@ run(function()
 
 	Overlay = vape:CreateOverlay({
 		Name = 'Performance Monitor',
-		Icon = getcustomasset('MeowClient/assets/new/info.png'),
+		Icon = getcustomasset('CryonicClient/assets/new/info.png'),
 		Size = UDim2.fromOffset(14, 14),
 		Position = UDim2.fromOffset(12, 13),
 		Function = function(callback)
@@ -18527,7 +18527,7 @@ run(function()
     local PulseColor
     local PulseRegions
 
-    local SONGS = 'MeowClient/songs'
+    local SONGS = 'CryonicClient/songs'
 
     local soundService = game:GetService('SoundService')
     local sound
@@ -18963,7 +18963,7 @@ run(function()
                 refreshHUD()
             end
         end,
-        Tooltip = 'Plays your mp3 files from the MeowClient/songs folder',
+        Tooltip = 'Plays your mp3 files from the CryonicClient/songs folder',
         Size = UDim2.fromOffset(236, 66),
         ExtraText = function()
             local track = tracks[index]

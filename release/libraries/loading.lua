@@ -3,6 +3,7 @@ return function(source)
 	local loading = {Active = true, Progress = 0, Shown = 0, Stages = {}, Packs = {}, Sources = {}}
 	local weights = {files = 0.15, sources = 0.2, gui = 0.1, modules = 0.5, config = 0.05}
 	local gui, fill, logo, background, connection, center, limit, status, fallbackLogo
+	local introBackdrop, introCorner
 	local started = os.clock()
 	local services = game:GetService('RunService')
 
@@ -98,6 +99,8 @@ return function(source)
 		local opacity = self.FadeAt and (self.FadeFrom or 1) * math.clamp(1 - (now - self.FadeAt) / 0.25, 0, 1) or math.clamp((now - started) / 0.35, 0, 1)
 		self.Opacity = opacity
 		if background then background.BackgroundTransparency = 1 - opacity * 0.7 end
+		if introBackdrop then introBackdrop.ImageTransparency = 1 - opacity * 0.65 end
+		if introCorner then introCorner.ImageTransparency = 1 - opacity end
 		if logo then logo.ImageTransparency = 1 - opacity end
 		if fallbackLogo then fallbackLogo.TextTransparency = 1 - opacity end
 		if status then status.TextTransparency = 1 - opacity end
@@ -110,10 +113,10 @@ return function(source)
 		assert(player, 'Local player is not ready')
 		local parent = player:FindFirstChildOfClass('PlayerGui') or player:WaitForChild('PlayerGui', 30)
 		assert(parent, 'PlayerGui is not ready')
-		local body = source.Read('assets/new/MeowClient logo.png')
-		local assetPath = 'MeowClient/assets/registered/loading-'..source.Hash(body)..'.png'
+		local body = source.Read('assets/new/CryonicClient logo.png')
+		local assetPath = 'CryonicClient/assets/registered/loading-'..source.Hash(body)..'.png'
 		local stagedOk = pcall(function()
-			source.Ensure('MeowClient/assets/registered')
+			source.Ensure('CryonicClient/assets/registered')
 			local ok, saved = pcall(readfile, assetPath)
 			if not ok or saved ~= body then writefile(assetPath, body) end
 		end)
@@ -122,12 +125,36 @@ return function(source)
 		if type(getcustomasset) == 'function' then table.insert(loaders, getcustomasset) end
 		if type(getsynasset) == 'function' and getsynasset ~= getcustomasset then table.insert(loaders, getsynasset) end
 		for _, loader in loaders do
-			for _, path in stagedOk and {assetPath, 'MeowClient/assets/new/MeowClient logo.png'} or {'MeowClient/assets/new/MeowClient logo.png'} do
+			for _, path in stagedOk and {assetPath, 'CryonicClient/assets/new/CryonicClient logo.png'} or {'CryonicClient/assets/new/CryonicClient logo.png'} do
 				local success, id = pcall(loader, path)
 				if success and type(id) == 'string' and id ~= '' then asset = id; break end
 			end
 			if asset ~= '' then break end
 		end
+
+		-- Helper: stage an image from the source and register it with the executor,
+		-- mirroring what the logo path above does. Returns '' if unavailable.
+		local function resolveImage(rel)
+			local okBody, imgBody = pcall(source.Read, rel)
+			if not okBody or type(imgBody) ~= 'string' then return '' end
+			local staged = 'CryonicClient/assets/registered/loading-'..source.Hash(imgBody)..'.png'
+			local stageOk = pcall(function()
+				source.Ensure('CryonicClient/assets/registered')
+				local ok, saved = pcall(readfile, staged)
+				if not ok or saved ~= imgBody then writefile(staged, imgBody) end
+			end)
+			local id = ''
+			for _, loader in loaders do
+				for _, path in stageOk and {staged, 'CryonicClient/'..rel} or {'CryonicClient/'..rel} do
+					local success, result = pcall(loader, path)
+					if success and type(result) == 'string' and result ~= '' then id = result; break end
+				end
+				if id ~= '' then break end
+			end
+			return id
+		end
+		local introImage = resolveImage('assets/new/cryonic-intro.png')
+		local cornerImage = resolveImage('assets/new/cryonic-corner.png')
 
 		gui = Instance.new('ScreenGui')
 		gui.Name = 'MeowClientLoading'
@@ -142,6 +169,40 @@ return function(source)
 		background.BackgroundColor3 = Color3.new(0, 0, 0)
 		background.BackgroundTransparency = 1
 		background.Parent = gui
+
+		-- Blurred backdrop: the intro art, scaled to cover the screen and blurred,
+		-- exactly like the previous intro's look. Kept behind the centre logo so
+		-- the layout below is unchanged.
+		if introImage ~= '' then
+			local backdrop = Instance.new('ImageLabel')
+			backdrop.Name = 'IntroBackdrop'
+			backdrop.BackgroundTransparency = 1
+			backdrop.Image = introImage
+			backdrop.ScaleType = Enum.ScaleType.Crop
+			backdrop.Size = UDim2.fromScale(1, 1)
+			backdrop.ImageTransparency = 0.35
+			backdrop.Parent = background
+			local blur = Instance.new('BlurEffect')
+			blur.Size = 26
+			blur.Parent = backdrop
+			introBackdrop = backdrop
+		end
+
+		-- Top-right corner art, soft-edged mask baked into the PNG.
+		if cornerImage ~= '' then
+			local corner = Instance.new('ImageLabel')
+			corner.Name = 'IntroCorner'
+			corner.BackgroundTransparency = 1
+			corner.Image = cornerImage
+			corner.ScaleType = Enum.ScaleType.Fit
+			corner.AnchorPoint = Vector2.new(1, 0)
+			corner.Position = UDim2.new(1, -24, 0, 24)
+			corner.Size = UDim2.new(0.2, 0, 0.3, 0)
+			corner.ImageTransparency = 0
+			corner.Parent = background
+			introCorner = corner
+		end
+
 		center = Instance.new('Frame')
 		center.AnchorPoint = Vector2.new(0.5, 0.5)
 		center.Position = UDim2.fromScale(0.5, 0.5)

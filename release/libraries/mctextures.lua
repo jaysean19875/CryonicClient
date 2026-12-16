@@ -1,14 +1,14 @@
 local band, bor, bxor, lshift, rshift = bit32.band, bit32.bor, bit32.bxor, bit32.lshift, bit32.rshift
 local httpService = game:GetService('HttpService')
 
-local mc = {Root = 'MeowClient/assets/minecraft/vanilla/', Build = '11-leaf-species-clay'}
+local mc = {Root = 'CryonicClient/assets/minecraft/vanilla/', Build = '11-leaf-species-clay'}
 -- Later packs override earlier packs; absent textures use Minecraft 1.21.
 mc.CustomPacks = {
 	['Toy Car 16x'] = {Base = '1.21', Cache = 'toy-car-5b420bb06241', Files = {'toy-car-16x.pack.txt'}},
 	['Shorter Swords'] = {Base = '1.21', Cache = 'short-swords-752cdf3404de', Files = {'shorter-swords.pack.txt'}},
 	['Toy Car + Shorter Swords'] = {Base = '1.21', Cache = 'toy-car-short-5b420bb06241-752cdf3404de', Files = {'toy-car-16x.pack.txt', 'shorter-swords.pack.txt'}}
 }
-local PACK_ROOT = 'MeowClient/assets/minecraft/packs/'
+local PACK_ROOT = 'CryonicClient/assets/minecraft/packs/'
 local MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
 local SIGNATURE = '\137PNG\r\n\26\n'
 
@@ -559,8 +559,8 @@ function mc.Image(path, codec)
 end
 
 function mc.EnchantmentGlint(codec)
-	local body = readfile('MeowClient/assets/minecraft/enchantment-glint.png')
-	local path = 'MeowClient/assets/registered/glint-alpha-1-'..mc.Fingerprint(body)..'.png'
+	local body = readfile('CryonicClient/assets/minecraft/enchantment-glint.png')
+	local path = 'CryonicClient/assets/registered/glint-alpha-1-'..mc.Fingerprint(body)..'.png'
 	if isfile(path) then return path end
 	local img = decodePng(body, codec)
 	-- Roblox textures use alpha blending rather than Minecraft's additive glint pass.
@@ -569,7 +569,7 @@ function mc.EnchantmentGlint(codec)
 		img.P[i], img.P[i + 1], img.P[i + 2] = 255, 255, 255
 		img.P[i + 3] = math.floor(strength * strength * img.P[i + 3] + 0.5)
 	end
-	ensureFolder('MeowClient/assets/registered')
+	ensureFolder('CryonicClient/assets/registered')
 	writefile(path, encodePng(img, codec))
 	return path
 end
@@ -619,7 +619,7 @@ function mc.Prepare(choice, codec, status)
 	for name in specs do table.insert(specNames, name) end
 	table.sort(specNames)
 	local sourceKey = tostring(crc32(table.concat(specNames, '\n')..table.concat(WANTED_PREFIXES, '\n')))
-	local sourceDir = 'MeowClient/assets/minecraft/sources/'..versionId..'/'
+	local sourceDir = 'CryonicClient/assets/minecraft/sources/'..versionId..'/'
 	local function sourcePath(name) return sourceDir..name:gsub('/', '__') end
 	local sourceReady = isfile(sourceDir..'ready.txt') and readfile(sourceDir..'ready.txt') == sourceKey
 	if not sourceReady then
@@ -721,7 +721,7 @@ function mc.Prepare(choice, codec, status)
 				local overlay = load(spec[1]..'_overlay', spec[2]..'_overlay')
 				if overlay then over(img, overlay, 0, 0) end
 				local piece = item:match('emerald_(.+)')
-				local trimRoot = 'MeowClient/assets/minecraft/armor/'
+				local trimRoot = 'CryonicClient/assets/minecraft/armor/'
 				img = armourTrim(img, mc.Image(trimRoot..piece..'_trim.png', codec), mc.Image(trimRoot..'trim_palette.png', codec), mc.Image(trimRoot..'gold.png', codec))
 			elseif spec[3] == 'leather' then
 				local base = over(newImage(img.W, img.H), img, 0, 0, {160, 101, 64})

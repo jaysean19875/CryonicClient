@@ -140,9 +140,9 @@ local themecolors = {
 }
 
 local getcustomassets = {
-	['MeowClient/assets/rise/slice.png'] = 'rbxasset://risesix/slice.png',
-	['MeowClient/assets/rise/blur.png'] = 'rbxasset://risesix/blur.png',
-	['MeowClient/assets/new/blur.png'] = 'rbxassetid://14898786664',
+	['CryonicClient/assets/rise/slice.png'] = 'rbxasset://risesix/slice.png',
+	['CryonicClient/assets/rise/blur.png'] = 'rbxasset://risesix/blur.png',
+	['CryonicClient/assets/new/blur.png'] = 'rbxassetid://14898786664',
 }
 
 local isfile = isfile or function(file)
@@ -154,7 +154,7 @@ end
 
 local configapi = {}
 configapi.Accents = {
-	Path = 'MeowClient/profiles/accent.txt',
+	Path = 'CryonicClient/profiles/accent.txt',
 	Stamp = table.concat({
 		math.round(accent.Hue * 1000),
 		math.round(accent.Sat * 1000),
@@ -214,7 +214,7 @@ local function addBlur(parent)
 	blur.Size = UDim2.new(1, 42, 1, 42)
 	blur.Position = UDim2.fromOffset(-24, -15)
 	blur.BackgroundTransparency = 1
-	blur.Image = getcustomasset('MeowClient/assets/new/blur.png')
+	blur.Image = getcustomasset('CryonicClient/assets/new/blur.png')
 	blur.ScaleType = Enum.ScaleType.Slice
 	blur.SliceCenter = Rect.new(44, 38, 804, 595)
 	blur.Parent = parent
@@ -310,12 +310,12 @@ end
 local function installedSourceRef()
 	local sharedRef = type(shared.AetherV2PublicRef) == 'string' and shared.AetherV2PublicRef:gsub('%s+', '') or ''
 	if sharedRef ~= '' then return sharedRef end
-	local commit = isfile('MeowClient/profiles/commit.txt') and readfile('MeowClient/profiles/commit.txt'):gsub('%s+', '') or ''
+	local commit = isfile('CryonicClient/profiles/commit.txt') and readfile('CryonicClient/profiles/commit.txt'):gsub('%s+', '') or ''
 	return commit ~= '' and commit or 'main'
 end
 
 local function remoteSourceUrl(path)
-	return assert(shared.MascotV4Source.Base, 'Configure MascotV4 hosting first')..path:gsub('^MeowClient/', '')
+	return assert(shared.MascotV4Source.Base, 'Configure MascotV4 hosting first')..path:gsub('^CryonicClient/', '')
 end
 
 local function validDownloadedFile(path, body)
@@ -443,21 +443,21 @@ end
 
 local function writeFont()
 	if not assetfunction then return 'rbxasset://fonts/productsans.json' end
-	writefile('MeowClient/assets/rise/risefont.json', httpService:JSONEncode({
+	writefile('CryonicClient/assets/rise/risefont.json', httpService:JSONEncode({
 		name = 'ProductSans',
 		faces = {
-			{style = 'normal', assetId = getcustomasset('MeowClient/assets/rise/SF-Pro-Rounded-Light.otf'), name = 'Light', weight = 300},
-			{style = 'normal', assetId = getcustomasset('MeowClient/assets/rise/SF-Pro-Rounded-Regular.otf'), name = 'Regular', weight = 400},
-			{style = 'normal', assetId = getcustomasset('MeowClient/assets/rise/SF-Pro-Rounded-Medium.otf'), name = 'Medium', weight = 500},
-			{style = 'normal', assetId = getcustomasset('MeowClient/assets/rise/Icon-1.ttf'), name = 'Icon1', weight = 600},
-			{style = 'normal', assetId = getcustomasset('MeowClient/assets/rise/Icon-3.ttf'), name = 'Icon3', weight = 800}
+			{style = 'normal', assetId = getcustomasset('CryonicClient/assets/rise/SF-Pro-Rounded-Light.otf'), name = 'Light', weight = 300},
+			{style = 'normal', assetId = getcustomasset('CryonicClient/assets/rise/SF-Pro-Rounded-Regular.otf'), name = 'Regular', weight = 400},
+			{style = 'normal', assetId = getcustomasset('CryonicClient/assets/rise/SF-Pro-Rounded-Medium.otf'), name = 'Medium', weight = 500},
+			{style = 'normal', assetId = getcustomasset('CryonicClient/assets/rise/Icon-1.ttf'), name = 'Icon1', weight = 600},
+			{style = 'normal', assetId = getcustomasset('CryonicClient/assets/rise/Icon-3.ttf'), name = 'Icon3', weight = 800}
 		}
 	}))
-	return getcustomasset('MeowClient/assets/rise/risefont.json')
+	return getcustomasset('CryonicClient/assets/rise/risefont.json')
 end
 
 if inputService.TouchEnabled then
-	writefile('MeowClient/profiles/gui.txt', 'new')
+	writefile('CryonicClient/profiles/gui.txt', 'new')
 	return
 end
 
@@ -469,7 +469,7 @@ do
 	uipallet.FontIcon1 = Font.new(risefont, Enum.FontWeight.SemiBold)
 	uipallet.FontIcon3 = Font.new(risefont, Enum.FontWeight.ExtraBold)
 
-	local res = isfile('MeowClient/profiles/color.txt') and loadJson('MeowClient/profiles/color.txt')
+	local res = isfile('CryonicClient/profiles/color.txt') and loadJson('CryonicClient/profiles/color.txt')
 	if res then
 		uipallet.Main = res.Main and Color3.fromRGB(unpack(res.Main)) or uipallet.Main
 		uipallet.Text = res.Text and Color3.fromRGB(unpack(res.Text)) or uipallet.Text
@@ -1520,8 +1520,8 @@ components = {
 					if ind then
 						if val ~= 'default' then
 							table.remove(mainapi.Profiles, ind)
-							if isfile('MeowClient/profiles/'..val..mainapi.Place..'.txt') and delfile then
-								delfile('MeowClient/profiles/'..val..mainapi.Place..'.txt')
+							if isfile('CryonicClient/profiles/'..val..mainapi.Place..'.txt') and delfile then
+								delfile('CryonicClient/profiles/'..val..mainapi.Place..'.txt')
 							end
 						end
 					else
@@ -2636,8 +2636,8 @@ function mainapi:Load(skipgui, profile)
 	local guidata = {}
 	local savecheck = true
 
-	if isfile('MeowClient/profiles/'..game.GameId..'.gui.txt') then
-		guidata = loadJson('MeowClient/profiles/'..game.GameId..'.gui.txt')
+	if isfile('CryonicClient/profiles/'..game.GameId..'.gui.txt') then
+		guidata = loadJson('CryonicClient/profiles/'..game.GameId..'.gui.txt')
 		if not guidata then
 			guidata = {Categories = {}}
 			self:CreateNotification('AetherV2', 'Failed to load GUI settings.', 10, 'alert')
@@ -2665,8 +2665,8 @@ function mainapi:Load(skipgui, profile)
 		Bind = {}
 	}}
 
-	local profilePath = 'MeowClient/configs/'..self.Profile..self.Place..'.json'
-	if not isfile(profilePath) then profilePath = 'MeowClient/profiles/'..self.Profile..self.Place..'.txt' end
+	local profilePath = 'CryonicClient/configs/'..self.Profile..self.Place..'.json'
+	if not isfile(profilePath) then profilePath = 'CryonicClient/profiles/'..self.Profile..self.Place..'.txt' end
 
 	if isfile(profilePath) then
 		local savedata = loadJson(profilePath)
@@ -2794,9 +2794,9 @@ function mainapi:Save(newprofile)
 		}
 	end
 
-	writefile('MeowClient/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode(guidata))
-	writefile('MeowClient/profiles/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(savedata))
-	writefile('MeowClient/configs/'..self.Profile..self.Place..'.json', httpService:JSONEncode(savedata))
+	writefile('CryonicClient/profiles/'..game.GameId..'.gui.txt', httpService:JSONEncode(guidata))
+	writefile('CryonicClient/profiles/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(savedata))
+	writefile('CryonicClient/configs/'..self.Profile..self.Place..'.json', httpService:JSONEncode(savedata))
 end
 
 function mainapi:SaveOptions(object, savedoptions)
@@ -2918,7 +2918,7 @@ function mainapi:DownloadRepoConfigs()
 			return finish('The repo has no configs published yet', 'alert')
 		end
 
-		local guipath = 'MeowClient/profiles/'..game.GameId..'.gui.txt'
+		local guipath = 'CryonicClient/profiles/'..game.GameId..'.gui.txt'
 		local guidata = isfile(guipath) and loadJson(guipath) or {}
 		if type(guidata) ~= 'table' then guidata = {} end
 		guidata.Profiles = guidata.Profiles or self.Profiles or {{Name = 'default', Bind = {}}}
@@ -2936,8 +2936,8 @@ function mainapi:DownloadRepoConfigs()
 				config = httpService:JSONEncode(config)
 			end
 			if type(config) ~= 'string' or config == '' then continue end
-			pcall(writefile, 'MeowClient/configs/'..name..self.Place..'.json', config)
-			pcall(writefile, 'MeowClient/profiles/'..name..self.Place..'.txt', config)
+			pcall(writefile, 'CryonicClient/configs/'..name..self.Place..'.json', config)
+			pcall(writefile, 'CryonicClient/profiles/'..name..self.Place..'.txt', config)
 			local listedAlready = false
 			for _, profile in guidata.Profiles do
 				if profile.Name == name then
@@ -3333,12 +3333,12 @@ mainapi.Categories.Main:CreateDropdown({
 	List = {'rise', 'new', 'old'},
 	Function = function(val, mouse)
 		if mouse then
-			writefile('MeowClient/profiles/gui.txt', val)
+			writefile('CryonicClient/profiles/gui.txt', val)
 			shared.vapereload = true
 			if shared.VapeDeveloper then
-				loadstring(readfile('MeowClient/main.lua'), 'main')(license)
+				loadstring(readfile('CryonicClient/main.lua'), 'main')(license)
 			else
-				loadstring(game:HttpGet(remoteSourceUrl('MeowClient/main.lua'), true), 'main')(license)
+				loadstring(game:HttpGet(remoteSourceUrl('CryonicClient/main.lua'), true), 'main')(license)
 			end
 		end
 	end
@@ -3371,9 +3371,9 @@ mainapi.Categories.Main:CreateButton({
 	Function = function()
 		shared.vapereload = true
 		if shared.VapeDeveloper then
-			loadstring(readfile('MeowClient/main.lua'), 'main')(license)
+			loadstring(readfile('CryonicClient/main.lua'), 'main')(license)
 		else
-			loadstring(game:HttpGet(remoteSourceUrl('MeowClient/main.lua'), true), 'main')(license)
+			loadstring(game:HttpGet(remoteSourceUrl('CryonicClient/main.lua'), true), 'main')(license)
 		end
 	end
 })
@@ -3720,7 +3720,7 @@ function mainapi:UpdateTextGUI(afterload)
 					holderline.Size = UDim2.fromOffset(2, 18)
 					holderline.Position = UDim2.new(1, 0, 0, 2)
 					holderline.BackgroundTransparency = 1
-					holderline.Image = getcustomasset('MeowClient/assets/rise/slice.png')
+					holderline.Image = getcustomasset('CryonicClient/assets/rise/slice.png')
 					holderline.ImageColor3 = uipallet.MainColor
 					holderline.ZIndex = -1
 					holderline.Parent = holderbackground
@@ -3908,7 +3908,7 @@ mainapi:Clean(inputService.InputEnded:Connect(function(inputObj)
 end))
 
 function mainapi:CreateWelcome()
-	local seenpath = 'MeowClient/profiles/welcome.txt'
+	local seenpath = 'CryonicClient/profiles/welcome.txt'
 	if isfile(seenpath) then return end
 
 	local card = Instance.new('Frame')

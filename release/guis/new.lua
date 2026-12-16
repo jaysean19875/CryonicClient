@@ -135,9 +135,9 @@ getvapeasset = function(path)
 		assetWarning()
 		return ''
 	end
-	local staged = 'MeowClient/assets/registered/gui-'..source.Hash(body)..'.'..(path:match('%.([^%.]+)$') or 'png')
+	local staged = 'CryonicClient/assets/registered/gui-'..source.Hash(body)..'.'..(path:match('%.([^%.]+)$') or 'png')
 	local stagedOk = pcall(function()
-		source.Ensure('MeowClient/assets/registered')
+		source.Ensure('CryonicClient/assets/registered')
 		local ok, saved = pcall(readfile, staged)
 		if not ok or saved ~= body then writefile(staged, body) end
 	end)
@@ -305,7 +305,7 @@ uipallet = {
 }
 
 do
-	local data = loadJson('MeowClient/profiles/v4/color.txt') or loadJson('MeowClient/profiles/color.txt')
+	local data = loadJson('CryonicClient/profiles/v4/color.txt') or loadJson('CryonicClient/profiles/color.txt')
 	if data then
 		uipallet.Main = data.Main and Color3.fromRGB(unpack(data.Main)) or uipallet.Main
 		uipallet.Text = data.Text and Color3.fromRGB(unpack(data.Text)) or uipallet.Text
@@ -383,7 +383,7 @@ local function addBlur(parent, notif, old)
 		blur.Size = UDim2.new(1, 89, 1, 52)
 		blur.Position = UDim2.fromOffset(-48, -31)
 		blur.BackgroundTransparency = 1
-		blur.Image = getvapeasset('MeowClient/assets/new/'..(notif and 'blurnoti' or 'blur')..'.png')
+		blur.Image = getvapeasset('CryonicClient/assets/new/'..(notif and 'blurnoti' or 'blur')..'.png')
 		blur.ScaleType = Enum.ScaleType.Slice
 		blur.SliceCenter = Rect.new(52, 31, 261, 502)
 		blur.Parent = parent
@@ -410,7 +410,7 @@ local function addCloseButton(parent, mini, offset)
 	close.AutoButtonColor = false
 	close.BackgroundColor3 = Color3.new(1, 1, 1)
 	close.BackgroundTransparency = 1
-	close.Image = getvapeasset('MeowClient/assets/new/'..(mini and 'closemini' or 'close')..'.png')
+	close.Image = getvapeasset('CryonicClient/assets/new/'..(mini and 'closemini' or 'close')..'.png')
 	close.ImageColor3 = color.Light(uipallet.Text, 0.2)
 	close.ImageTransparency = 0.5
 	close.Name = 'Close'
@@ -763,7 +763,7 @@ function vape:CreateNotification(title, text, duration, type)
 		local notification = Instance.new('ImageLabel')
 		notification.BackgroundTransparency = 1
 		notification.Position = UDim2.new(1, 0, 1, -(29 + (78 * index)))
-		notification.Image = getvapeasset('MeowClient/assets/new/notification.png')
+		notification.Image = getvapeasset('CryonicClient/assets/new/notification.png')
 		notification.ScaleType = Enum.ScaleType.Slice
 		notification.SliceCenter = Rect.new(7, 7, 9, 9)
 		notification.ZIndex = 5
@@ -771,7 +771,7 @@ function vape:CreateNotification(title, text, duration, type)
 		addBlur(notification, true, true)
 		local iconshadow = Instance.new('ImageLabel')
 		iconshadow.BackgroundTransparency = 1
-		iconshadow.Image = getvapeasset('MeowClient/assets/new/noti_'..(type or 'info')..'.png')
+		iconshadow.Image = getvapeasset('CryonicClient/assets/new/noti_'..(type or 'info')..'.png')
 		iconshadow.ImageColor3 = Color3.new()
 		iconshadow.ImageTransparency = 0.5
 		iconshadow.Position = UDim2.fromOffset(-5, -8)
@@ -859,8 +859,8 @@ function vape:Load(skipgui, profile)
 	local toggleCount = 0
 	self:MigrateProfile(profile)
 
-	if isfile('MeowClient/profiles/v4/'..game.GameId..'.gui.txt') then
-		guiData = loadJson('MeowClient/profiles/v4/'..game.GameId..'.gui.txt')
+	if isfile('CryonicClient/profiles/v4/'..game.GameId..'.gui.txt') then
+		guiData = loadJson('CryonicClient/profiles/v4/'..game.GameId..'.gui.txt')
 		if not guiData then
 			guiData = {Categories = {}}
 			self:CreateNotification('Cryonic', 'Failed to load GUI settings.', 10, 'alert')
@@ -881,8 +881,8 @@ function vape:Load(skipgui, profile)
 		-- choice has no saved file but the pinned one does, honour the pinned one
 		-- instead of silently starting on an empty profile.
 		if not profile and not shared.CryonicProfile and chosen ~= PINNED_PROFILE then
-			local stored = 'MeowClient/profiles/v4/'..chosen..self.Place..'.txt'
-			local pinned = 'MeowClient/profiles/v4/'..PINNED_PROFILE..self.Place..'.txt'
+			local stored = 'CryonicClient/profiles/v4/'..chosen..self.Place..'.txt'
+			local pinned = 'CryonicClient/profiles/v4/'..PINNED_PROFILE..self.Place..'.txt'
 			if not (isfile(stored) and loadJson(stored)) and isfile(pinned) and loadJson(pinned) then
 				chosen = PINNED_PROFILE
 			end
@@ -921,19 +921,19 @@ function vape:Load(skipgui, profile)
 	-- only read when the live file is missing or fails to parse, so a corrupt or
 	-- deleted profile restores instead of silently falling back to defaults.
 	local function backupPath(name, place)
-		return 'MeowClient/profiles/v4/'..name..place..'.backup.txt'
+		return 'CryonicClient/profiles/v4/'..name..place..'.backup.txt'
 	end
-	if not (isfile('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt')
-		and loadJson('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt')) then
+	if not (isfile('CryonicClient/profiles/v4/'..self.Profile..self.Place..'.txt')
+		and loadJson('CryonicClient/profiles/v4/'..self.Profile..self.Place..'.txt')) then
 		local restored = isfile(backupPath(self.Profile, self.Place)) and loadJson(backupPath(self.Profile, self.Place))
 		if restored then
-			pcall(writefile, 'MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(restored))
+			pcall(writefile, 'CryonicClient/profiles/v4/'..self.Profile..self.Place..'.txt', httpService:JSONEncode(restored))
 			self:CreateNotification('Cryonic', 'Restored '..self.Profile..' from backup.', 10, 'warning')
 		end
 	end
 
-	if isfile('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt') then
-		local mainData = loadJson('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt')
+	if isfile('CryonicClient/profiles/v4/'..self.Profile..self.Place..'.txt') then
+		local mainData = loadJson('CryonicClient/profiles/v4/'..self.Profile..self.Place..'.txt')
 		if not mainData then
 			mainData = {Categories = {}, Modules = {}, Legit = {}}
 			self:CreateNotification('Cryonic', 'Failed to load '..self.Profile..' profile.', 10, 'alert')
@@ -997,7 +997,7 @@ function vape:Load(skipgui, profile)
 		button.Parent = gui
 		local image = Instance.new('ImageLabel')
 		image.BackgroundTransparency = 1
-		image.Image = getvapeasset('MeowClient/assets/new/vape.png')
+		image.Image = getvapeasset('CryonicClient/assets/new/vape.png')
 		image.Position = UDim2.fromOffset(6, 6)
 		image.Size = UDim2.fromOffset(20, 20)
 		image.Parent = button
@@ -1098,32 +1098,32 @@ function vape:LoadGUI()
 	
 	vape:CreateCategory({
 		Name = 'Combat',
-		Icon = getvapeasset('MeowClient/assets/new/combat.png'),
+		Icon = getvapeasset('CryonicClient/assets/new/combat.png'),
 		Size = UDim2.fromOffset(13, 14)
 	})
 	vape:CreateCategory({
 		Name = 'Blatant',
-		Icon = getvapeasset('MeowClient/assets/new/blatant.png'),
+		Icon = getvapeasset('CryonicClient/assets/new/blatant.png'),
 		Size = UDim2.fromOffset(14, 14)
 	})
 	vape:CreateCategory({
 		Name = 'Render',
-		Icon = getvapeasset('MeowClient/assets/new/render.png'),
+		Icon = getvapeasset('CryonicClient/assets/new/render.png'),
 		Size = UDim2.fromOffset(15, 14)
 	})
 	vape:CreateCategory({
 		Name = 'Utility',
-		Icon = getvapeasset('MeowClient/assets/new/utility.png'),
+		Icon = getvapeasset('CryonicClient/assets/new/utility.png'),
 		Size = UDim2.fromOffset(15, 14)
 	})
 	vape:CreateCategory({
 		Name = 'World',
-		Icon = getvapeasset('MeowClient/assets/new/world.png'),
+		Icon = getvapeasset('CryonicClient/assets/new/world.png'),
 		Size = UDim2.fromOffset(14, 14)
 	})
 	vape:CreateCategory({
 		Name = 'Inventory',
-		Icon = getvapeasset('MeowClient/assets/new/inventory.png'),
+		Icon = getvapeasset('CryonicClient/assets/new/inventory.png'),
 		Size = UDim2.fromOffset(15, 14)
 	})
 	
@@ -1144,7 +1144,7 @@ function vape:LoadGUI()
 	
 		friends = vape:CreateCategoryList({
 			Name = 'Friends',
-			Icon = getvapeasset('MeowClient/assets/new/friends.png'),
+			Icon = getvapeasset('CryonicClient/assets/new/friends.png'),
 			Size = UDim2.fromOffset(17, 16),
 			Placeholder = 'Roblox username',
 			Color = Color3.fromRGB(5, 134, 105),
@@ -1198,7 +1198,7 @@ function vape:LoadGUI()
 	]]
 	vape:CreateCategoryList({
 		Name = 'Profiles',
-		Icon = getvapeasset('MeowClient/assets/new/profiles.png'),
+		Icon = getvapeasset('CryonicClient/assets/new/profiles.png'),
 		Size = UDim2.fromOffset(17, 10),
 		Position = UDim2.fromOffset(12, 16),
 		Placeholder = 'Type name',
@@ -1211,7 +1211,7 @@ function vape:LoadGUI()
 	local targets
 	targets = vape:CreateCategoryList({
 		Name = 'Targets',
-		Icon = getvapeasset('MeowClient/assets/new/friends.png'),
+		Icon = getvapeasset('CryonicClient/assets/new/friends.png'),
 		Size = UDim2.fromOffset(17, 16),
 		Placeholder = 'Roblox username',
 		Player = true,
@@ -1304,12 +1304,12 @@ function vape:LoadGUI()
 		Name = 'Reset current profile',
 		Function = function()
 		vape.Save = function() end
-			if isfile('MeowClient/profiles/v4/'..vape.Profile..vape.Place..'.txt') and delfile then
-				delfile('MeowClient/profiles/v4/'..vape.Profile..vape.Place..'.txt')
+			if isfile('CryonicClient/profiles/v4/'..vape.Profile..vape.Place..'.txt') and delfile then
+				delfile('CryonicClient/profiles/v4/'..vape.Profile..vape.Place..'.txt')
 			end
 	
 			shared.vapereload = true
-			assert(loadstring(readfile('MeowClient/init.lua'), 'MascotV4 loader'))()
+			assert(loadstring(readfile('CryonicClient/init.lua'), 'MascotV4 loader'))()
 		end,
 		Tooltip = 'This will set your profile to the default settings of Vape'
 	})
@@ -1326,7 +1326,7 @@ function vape:LoadGUI()
 		Name = 'Reinject',
 		Function = function()
 			shared.vapereload = true
-			assert(loadstring(readfile('MeowClient/init.lua'), 'MascotV4 loader'))()
+			assert(loadstring(readfile('CryonicClient/init.lua'), 'MascotV4 loader'))()
 		end,
 		Tooltip = 'Reloads vape for debugging purposes'
 	})
@@ -1471,9 +1471,9 @@ function vape:LoadGUI()
 		List = inputService.TouchEnabled and {'new', 'old'} or {'new', 'old', 'rise'},
 		Function = function(val, mouse)
 			if mouse then
-				writefile('MeowClient/profiles/v4/gui.txt', val)
+				writefile('CryonicClient/profiles/v4/gui.txt', val)
 				shared.vapereload = true
-				assert(loadstring(readfile('MeowClient/init.lua'), 'MascotV4 loader'))()
+				assert(loadstring(readfile('CryonicClient/init.lua'), 'MascotV4 loader'))()
 			end
 		end,
 		Tooltip = 'new - The newest vape theme to since v4.05\nold - The vape theme pre v4.05\nrise - Rise 6.0'
@@ -1660,7 +1660,7 @@ function vape:LoadGUI()
 		
 		TextGUI = vape:CreateOverlay({
 			Name = 'Text GUI',
-			Icon = getvapeasset('MeowClient/assets/new/textgui.png'),
+			Icon = getvapeasset('CryonicClient/assets/new/textgui.png'),
 			Size = UDim2.fromOffset(16, 12),
 			Position = UDim2.fromOffset(12, 14),
 			Function = function()
@@ -1855,7 +1855,7 @@ function vape:LoadGUI()
 		CryonicArtwork.ZIndex = 2
 		CryonicArtwork.Size = UDim2.fromScale(1, 1)
 		CryonicArtwork.Position = UDim2.fromScale(0, 0)
-		CryonicArtwork.Image = getvapeasset('MeowClient/assets/new/MeowClient logo.png')
+		CryonicArtwork.Image = getvapeasset('CryonicClient/assets/new/CryonicClient logo.png')
 		CryonicArtwork.Parent = Logo
 		if CryonicArtwork.Image == '' then
 			local fallback = Instance.new('TextLabel')
@@ -2203,7 +2203,7 @@ function vape:LoadGUI()
 		
 		TargetInfoOverlay = vape:CreateOverlay({
 			Name = 'Target Info',
-			Icon = getvapeasset('MeowClient/assets/new/targetinfo.png'),
+			Icon = getvapeasset('CryonicClient/assets/new/targetinfo.png'),
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.fromOffset(12, 14),
 			CategorySize = 240,
@@ -2657,10 +2657,10 @@ function vape:Save(newProfile)
 	end
 
 	local encoded = httpService:JSONEncode(mainData)
-	writefile('MeowClient/profiles/v4/'..game.GameId..'.gui.txt', httpService:JSONEncode(guiData))
-	writefile('MeowClient/profiles/v4/'..self.Profile..self.Place..'.txt', encoded)
+	writefile('CryonicClient/profiles/v4/'..game.GameId..'.gui.txt', httpService:JSONEncode(guiData))
+	writefile('CryonicClient/profiles/v4/'..self.Profile..self.Place..'.txt', encoded)
 	-- Keep a second copy so a truncated or deleted live file can be restored.
-	pcall(writefile, 'MeowClient/profiles/v4/'..self.Profile..self.Place..'.backup.txt', encoded)
+	pcall(writefile, 'CryonicClient/profiles/v4/'..self.Profile..self.Place..'.backup.txt', encoded)
 end
 
 function vape:SaveOptions(obj)
@@ -2819,7 +2819,7 @@ components = {
 		end)
 		local icon = Instance.new('ImageLabel')
 		icon.BackgroundTransparency = 1
-		icon.Image = getvapeasset('MeowClient/assets/new/bind.png')
+		icon.Image = getvapeasset('CryonicClient/assets/new/bind.png')
 		icon.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 		icon.Name = 'Icon'
 		icon.Position = UDim2.new(0.5, -5, 0, 5)
@@ -2842,7 +2842,7 @@ components = {
 			if props.Cover then
 				cover = Instance.new('ImageLabel')
 				cover.BackgroundTransparency = 1
-				cover.Image = getvapeasset('MeowClient/assets/new/bindbkg.png')
+				cover.Image = getvapeasset('CryonicClient/assets/new/bindbkg.png')
 				cover.Name = 'Cover'
 				cover.ScaleType = Enum.ScaleType.Slice
 				cover.SliceCenter = Rect.new(0, 0, 141, 40)
@@ -2988,7 +2988,7 @@ components = {
 			self.Keys = table.clone(keys)
 		
 			if mouse then
-				icon.Image = getvapeasset('MeowClient/assets/new/edit.png')
+				icon.Image = getvapeasset('CryonicClient/assets/new/edit.png')
 		
 				if cover then
 					coverlabel.Text = #keys <= 0 and 'BIND REMOVED' or 'BOUND TO'
@@ -3042,7 +3042,7 @@ components = {
 		bind.MouseEnter:Connect(function()
 			label.Visible = false
 			icon.Visible = not label.Visible
-			icon.Image = getvapeasset(component.Binding and 'MeowClient/assets/new/close.png' or 'MeowClient/assets/new/edit.png')
+			icon.Image = getvapeasset(component.Binding and 'CryonicClient/assets/new/close.png' or 'CryonicClient/assets/new/edit.png')
 		
 			if not props.Cover or not api.Enabled then
 				icon.ImageColor3 = color.Dark(uipallet.Text, 0.16)
@@ -3052,7 +3052,7 @@ components = {
 		bind.MouseLeave:Connect(function()
 			label.Visible = #component.Keys > 0
 			icon.Visible = not label.Visible
-			icon.Image = getvapeasset(component.Binding and 'MeowClient/assets/new/close.png' or 'MeowClient/assets/new/bind.png')
+			icon.Image = getvapeasset(component.Binding and 'CryonicClient/assets/new/close.png' or 'CryonicClient/assets/new/bind.png')
 		
 			if not props.Cover or not api.Enabled then
 				icon.ImageColor3 = color.Dark(uipallet.Text, 0.43)
@@ -3085,7 +3085,7 @@ components = {
 			end
 		
 			component.Binding = true
-			icon.Image = getvapeasset('MeowClient/assets/new/close.png')
+			icon.Image = getvapeasset('CryonicClient/assets/new/close.png')
 			vape.Binding = component
 		end)
 		
@@ -3190,7 +3190,7 @@ components = {
 		addTooltip(pencilbutton, 'Edit hidden modules')
 		local pencil = Instance.new('ImageLabel')
 		pencil.BackgroundTransparency = 1
-		pencil.Image = getvapeasset('MeowClient/assets/new/editlarge.png')
+		pencil.Image = getvapeasset('CryonicClient/assets/new/editlarge.png')
 		pencil.ImageColor3 = Color3.fromRGB(140, 140, 140)
 		pencil.Size = UDim2.fromOffset(12, 12)
 		pencil.Position = UDim2.fromOffset(4, 14)
@@ -3203,7 +3203,7 @@ components = {
 		arrowbutton.Parent = window
 		local arrow = Instance.new('ImageLabel')
 		arrow.BackgroundTransparency = 1
-		arrow.Image = getvapeasset('MeowClient/assets/new/downexpand.png')
+		arrow.Image = getvapeasset('CryonicClient/assets/new/downexpand.png')
 		arrow.ImageColor3 = Color3.fromRGB(140, 140, 140)
 		arrow.Size = UDim2.fromOffset(9, 4)
 		arrow.Position = UDim2.fromOffset(9, 18)
@@ -3460,7 +3460,7 @@ components = {
 		arrow.Size = UDim2.fromOffset(9, 4)
 		arrow.Position = UDim2.fromOffset(15, 20)
 		arrow.BackgroundTransparency = 1
-		arrow.Image = getvapeasset('MeowClient/assets/new/downexpand.png')
+		arrow.Image = getvapeasset('CryonicClient/assets/new/downexpand.png')
 		arrow.ImageColor3 = Color3.fromRGB(140, 140, 140)
 		arrow.Rotation = 180
 		arrow.Parent = arrowbutton
@@ -3483,7 +3483,7 @@ components = {
 		local settings = Instance.new('ImageButton')
 		settings.AutoButtonColor = false
 		settings.BackgroundTransparency = 1
-		settings.Image = getvapeasset('MeowClient/assets/new/settings.png')
+		settings.Image = getvapeasset('CryonicClient/assets/new/settings.png')
 		settings.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 		settings.Name = 'Settings'
 		settings.Position = UDim2.new(1, -56, 0, 15)
@@ -3552,7 +3552,7 @@ components = {
 		end
 		local addbutton = Instance.new('ImageButton')
 		addbutton.BackgroundTransparency = 1
-		addbutton.Image = getvapeasset('MeowClient/assets/new/add.png')
+		addbutton.Image = getvapeasset('CryonicClient/assets/new/add.png')
 		addbutton.ImageColor3 = props.Color
 		addbutton.ImageTransparency = 0.3
 		addbutton.Position = UDim2.new(1, -26, 0, 8)
@@ -3603,8 +3603,8 @@ components = {
 							profile.Bind:Destroy()
 							table.remove(self.List, index)
 		
-							if isfile('MeowClient/profiles/v4/'..value..vape.Place..'.txt') and delfile then
-								delfile('MeowClient/profiles/v4/'..value..vape.Place..'.txt')
+							if isfile('CryonicClient/profiles/v4/'..value..vape.Place..'.txt') and delfile then
+								delfile('CryonicClient/profiles/v4/'..value..vape.Place..'.txt')
 							end
 						end
 					else
@@ -3672,7 +3672,7 @@ components = {
 					dotsbutton.Parent = obj
 					local dots = Instance.new('ImageLabel')
 					dots.BackgroundTransparency = 1
-					dots.Image = getvapeasset('MeowClient/assets/new/settingdots.png')
+					dots.Image = getvapeasset('CryonicClient/assets/new/settingdots.png')
 					dots.ImageColor3 = color.Light(uipallet.Main, 0.37)
 					dots.Name = 'Dots'
 					dots.Position = UDim2.fromOffset(11, 9)
@@ -3768,7 +3768,7 @@ components = {
 					close.AutoButtonColor = false
 					close.BackgroundColor3 = Color3.new(1, 1, 1)
 					close.BackgroundTransparency = 1
-					close.Image = getvapeasset('MeowClient/assets/new/closetiny.png')
+					close.Image = getvapeasset('CryonicClient/assets/new/closetiny.png')
 					close.ImageColor3 = color.Light(uipallet.Text, 0.2)
 					close.ImageTransparency = 0.5
 					close.Position = UDim2.new(1, -27, 0, 8)
@@ -4332,7 +4332,7 @@ components = {
 		addCorner(knob, UDim.new(1, 0))
 		local preview = Instance.new('ImageButton')
 		preview.BackgroundTransparency = 1
-		preview.Image = getvapeasset('MeowClient/assets/new/colorpreview.png')
+		preview.Image = getvapeasset('CryonicClient/assets/new/colorpreview.png')
 		preview.ImageColor3 = Color3.fromHSV(component.Hue, component.Sat, component.Value)
 		preview.ImageTransparency = 1 - component.Opacity
 		preview.Position = UDim2.new(1, -22, 0, 10)
@@ -4346,7 +4346,7 @@ components = {
 		expand.Parent = colorslider
 		local icon = Instance.new('ImageLabel')
 		icon.BackgroundTransparency = 1
-		icon.Image = getvapeasset('MeowClient/assets/new/downexpandslider.png')
+		icon.Image = getvapeasset('CryonicClient/assets/new/downexpandslider.png')
 		icon.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 		icon.Position = UDim2.fromOffset(4, 4)
 		icon.Size = UDim2.fromOffset(10, 5)
@@ -4359,18 +4359,18 @@ components = {
 		rainbow.Parent = colorslider
 		local ring1 = Instance.new('ImageLabel')
 		ring1.BackgroundTransparency = 1
-		ring1.Image = getvapeasset('MeowClient/assets/new/rainbow_1.png')
+		ring1.Image = getvapeasset('CryonicClient/assets/new/rainbow_1.png')
 		ring1.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		ring1.Size = UDim2.fromOffset(12, 12)
 		ring1.Parent = rainbow
 		local ring2 = Instance.fromExisting(ring1)
-		ring2.Image = getvapeasset('MeowClient/assets/new/rainbow_2.png')
+		ring2.Image = getvapeasset('CryonicClient/assets/new/rainbow_2.png')
 		ring2.Parent = rainbow
 		local ring3 = Instance.fromExisting(ring1)
-		ring3.Image = getvapeasset('MeowClient/assets/new/rainbow_3.png')
+		ring3.Image = getvapeasset('CryonicClient/assets/new/rainbow_3.png')
 		ring3.Parent = rainbow
 		local ring4 = Instance.fromExisting(ring1)
-		ring4.Image = getvapeasset('MeowClient/assets/new/rainbow_4.png')
+		ring4.Image = getvapeasset('CryonicClient/assets/new/rainbow_4.png')
 		ring4.Parent = rainbow
 		props.Function = props.Function or function() end
 		
@@ -4851,7 +4851,7 @@ components = {
 		addCorner(button, UDim.new(0, 6))
 		local arrow = Instance.new('ImageLabel')
 		arrow.BackgroundTransparency = 1
-		arrow.Image = getvapeasset('MeowClient/assets/new/expandarrow.png')
+		arrow.Image = getvapeasset('CryonicClient/assets/new/expandarrow.png')
 		arrow.ImageColor3 = Color3.fromRGB(140, 140, 140)
 		arrow.Position = UDim2.new(1, -17, 0, 11)
 		arrow.Rotation = 90
@@ -5123,7 +5123,7 @@ components = {
 			arrow.Size = UDim2.fromOffset(4, 8)
 			arrow.Position = UDim2.new(1, -20, 0, 11)
 			arrow.BackgroundTransparency = 1
-			arrow.Image = getcustomasset('MeowClient/assets/new/expandright.png')
+			arrow.Image = getcustomasset('CryonicClient/assets/new/expandright.png')
 			arrow.ImageColor3 = Color3.fromRGB(140, 140, 140)
 			arrow.Rotation = groupapi.Enabled and 270 or 90
 			arrow.Parent = groupapi.Object
@@ -5188,7 +5188,7 @@ components = {
 		artwork.ScaleType = Enum.ScaleType.Fit
 		artwork.Size = UDim2.fromScale(1, 1)
 		artwork.Position = UDim2.fromScale(0, 0)
-		artwork.Image = getvapeasset('MeowClient/assets/new/MeowClient logo.png')
+		artwork.Image = getvapeasset('CryonicClient/assets/new/CryonicClient logo.png')
 		artwork.Parent = logo
 		if artwork.Image == '' then
 			local fallback = Instance.new('TextLabel')
@@ -5208,7 +5208,7 @@ components = {
 		logo.Parent = window
 		local v4logo = Instance.new('ImageLabel')
 		v4logo.BackgroundTransparency = 1
-		v4logo.Image = getvapeasset('MeowClient/assets/new/v4mini.png')
+		v4logo.Image = getvapeasset('CryonicClient/assets/new/v4mini.png')
 		v4logo.Name = 'V4Logo'
 		v4logo.Position = UDim2.new(1, -1, 0, 0)
 		v4logo.Size = UDim2.fromOffset(23, 16)
@@ -5231,14 +5231,14 @@ components = {
 		addTooltip(settingsbutton, 'Open settings')
 		local settingsicon = Instance.new('ImageLabel')
 		settingsicon.BackgroundTransparency = 1
-		settingsicon.Image = getvapeasset('MeowClient/assets/new/settings.png')
+		settingsicon.Image = getvapeasset('CryonicClient/assets/new/settings.png')
 		settingsicon.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		settingsicon.Position = UDim2.fromOffset(15, 12)
 		settingsicon.Size = UDim2.fromOffset(14, 14)
 		settingsicon.Parent = settingsbutton
 		local discord = Instance.new('ImageButton')
 		discord.BackgroundTransparency = 1
-		discord.Image = getvapeasset('MeowClient/assets/new/discord.png')
+		discord.Image = getvapeasset('CryonicClient/assets/new/discord.png')
 		discord.Position = UDim2.new(1, -56, 0, 11)
 		discord.Size = UDim2.fromOffset(16, 16)
 		discord.Parent = window
@@ -5415,7 +5415,7 @@ components = {
 		
 		local arrow = Instance.new('ImageLabel')
 		arrow.BackgroundTransparency = 1
-		arrow.Image = getvapeasset('MeowClient/assets/new/expandarrow.png')
+		arrow.Image = getvapeasset('CryonicClient/assets/new/expandarrow.png')
 		arrow.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		arrow.Name = 'Arrow'
 		arrow.Position = UDim2.new(1, -20, 0, 16)
@@ -5652,7 +5652,7 @@ components = {
 		end
 		local preview = Instance.new('ImageButton')
 		preview.BackgroundTransparency = 1
-		preview.Image = getvapeasset('MeowClient/assets/new/colorpreview.png')
+		preview.Image = getvapeasset('CryonicClient/assets/new/colorpreview.png')
 		preview.ImageColor3 = Color3.fromHSV(component.Hue, component.Sat, component.Value)
 		preview.Position = UDim2.new(1, -22, 0, 10)
 		preview.Size = UDim2.fromOffset(12, 12)
@@ -5676,7 +5676,7 @@ components = {
 		expand.Parent = slider
 		local icon = Instance.new('ImageLabel')
 		icon.BackgroundTransparency = 1
-		icon.Image = getvapeasset('MeowClient/assets/new/downexpandslider.png')
+		icon.Image = getvapeasset('CryonicClient/assets/new/downexpandslider.png')
 		icon.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 		icon.Position = UDim2.fromOffset(4, 4)
 		icon.Size = UDim2.fromOffset(10, 5)
@@ -5689,22 +5689,22 @@ components = {
 		rainbow.Parent = slider
 		local ring1 = Instance.new('ImageLabel')
 		ring1.BackgroundTransparency = 1
-		ring1.Image = getvapeasset('MeowClient/assets/new/rainbow_1.png')
+		ring1.Image = getvapeasset('CryonicClient/assets/new/rainbow_1.png')
 		ring1.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		ring1.Size = UDim2.fromOffset(12, 12)
 		ring1.Parent = rainbow
 		local ring2 = Instance.fromExisting(ring1)
-		ring2.Image = getvapeasset('MeowClient/assets/new/rainbow_2.png')
+		ring2.Image = getvapeasset('CryonicClient/assets/new/rainbow_2.png')
 		ring2.Parent = rainbow
 		local ring3 = Instance.fromExisting(ring1)
-		ring3.Image = getvapeasset('MeowClient/assets/new/rainbow_3.png')
+		ring3.Image = getvapeasset('CryonicClient/assets/new/rainbow_3.png')
 		ring3.Parent = rainbow
 		local ring4 = Instance.fromExisting(ring1)
-		ring4.Image = getvapeasset('MeowClient/assets/new/rainbow_4.png')
+		ring4.Image = getvapeasset('CryonicClient/assets/new/rainbow_4.png')
 		ring4.Parent = rainbow
 		local knob = Instance.new('ImageLabel')
 		knob.BackgroundTransparency = 1
-		knob.Image = getvapeasset('MeowClient/assets/new/theme.png')
+		knob.Image = getvapeasset('CryonicClient/assets/new/theme.png')
 		knob.ImageColor3 = colors[4]
 		knob.Name = 'Knob'
 		knob.Position = UDim2.fromOffset(colorPositions[4] - 3, -5)
@@ -5727,8 +5727,8 @@ components = {
 			ColorSequenceKeypoint.new(1, Color3.fromHSV(component.Hue, component.Sat, 1))
 		}))
 		
-		local normalknob = getvapeasset('MeowClient/assets/new/theme.png')
-		local rainbowknob = getvapeasset('MeowClient/assets/new/customtheme.png')
+		local normalknob = getvapeasset('CryonicClient/assets/new/theme.png')
+		local rainbowknob = getvapeasset('CryonicClient/assets/new/customtheme.png')
 		local rainbowthread
 		local currentNotch
 		
@@ -6164,7 +6164,7 @@ components = {
 		searchicon.Size = UDim2.fromOffset(14, 14)
 		searchicon.Position = UDim2.fromOffset(9, 8)
 		searchicon.BackgroundTransparency = 1
-		searchicon.Image = getcustomasset('MeowClient/assets/new/search.png')
+		searchicon.Image = getcustomasset('CryonicClient/assets/new/search.png')
 		searchicon.ImageColor3 = color.Dark(uipallet.Text, 0.3)
 		searchicon.Parent = searchbkg
 		local searchbox = Instance.new('TextBox')
@@ -6479,7 +6479,7 @@ components = {
 		dotsbutton.Parent = button
 		local dots = Instance.new('ImageLabel')
 		dots.BackgroundTransparency = 1
-		dots.Image = getvapeasset('MeowClient/assets/new/overlaydots.png')
+		dots.Image = getvapeasset('CryonicClient/assets/new/overlaydots.png')
 		dots.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		dots.Name = 'Dots'
 		dots.Position = UDim2.fromOffset(6, 6)
@@ -6521,7 +6521,7 @@ components = {
 		back.Size = UDim2.fromOffset(16, 16)
 		back.Position = UDim2.fromOffset(11, 13)
 		back.BackgroundTransparency = 1
-		back.Image = getvapeasset('MeowClient/assets/new/back.png')
+		back.Image = getvapeasset('CryonicClient/assets/new/back.png')
 		back.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		back.Parent = settingspane
 		addCorner(settingspane)
@@ -6780,7 +6780,7 @@ components = {
 		local dots = Instance.new('ImageButton')
 		dots.Name = 'Dots'
 		dots.BackgroundTransparency = 1
-		dots.Image = getvapeasset('MeowClient/assets/new/overlaydots.png')
+		dots.Image = getvapeasset('CryonicClient/assets/new/overlaydots.png')
 		dots.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		dots.Position = UDim2.new(1, -21, 0, 15)
 		dots.Size = UDim2.fromOffset(2, 12)
@@ -6820,7 +6820,7 @@ components = {
 		local back = Instance.new('ImageButton')
 		back.Name = 'Back'
 		back.BackgroundTransparency = 1
-		back.Image = getvapeasset('MeowClient/assets/new/back.png')
+		back.Image = getvapeasset('CryonicClient/assets/new/back.png')
 		back.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		back.Position = UDim2.fromOffset(11, 13)
 		back.Size = UDim2.fromOffset(16, 16)
@@ -6927,14 +6927,14 @@ components = {
 		modal.Parent = window
 		local icon = Instance.new('ImageLabel')
 		icon.BackgroundTransparency = 1
-		icon.Image = getvapeasset('MeowClient/assets/new/legit_mode_icon.png')
+		icon.Image = getvapeasset('CryonicClient/assets/new/legit_mode_icon.png')
 		icon.ImageColor3 = uipallet.Text
 		icon.Position = UDim2.fromOffset(18, 11)
 		icon.Size = UDim2.fromOffset(16, 16)
 		icon.Parent = window
 		local close = Instance.new('ImageButton')
 		close.BackgroundTransparency = 1
-		close.Image = getvapeasset('MeowClient/assets/new/min.png')
+		close.Image = getvapeasset('CryonicClient/assets/new/min.png')
 		close.ImageColor3 = color.Light(uipallet.Main, 0.24)
 		close.Position = UDim2.new(1, -31, 0, 11)
 		close.Size = UDim2.fromOffset(16, 16)
@@ -6950,7 +6950,7 @@ components = {
 		stroke.Parent = holder
 		local searchicon = Instance.new('ImageLabel')
 		searchicon.BackgroundTransparency = 1
-		searchicon.Image = getvapeasset('MeowClient/assets/new/search.png')
+		searchicon.Image = getvapeasset('CryonicClient/assets/new/search.png')
 		searchicon.ImageColor3 = color.Light(uipallet.Main, 0.42)
 		searchicon.Position = UDim2.new(1, -25, 0, 9)
 		searchicon.Size = UDim2.fromOffset(12, 12)
@@ -7124,7 +7124,7 @@ components = {
 		dotsbutton.Parent = button
 		local dots = Instance.new('ImageLabel')
 		dots.BackgroundTransparency = 1
-		dots.Image = getvapeasset('MeowClient/assets/new/settingdots.png')
+		dots.Image = getvapeasset('CryonicClient/assets/new/settingdots.png')
 		dots.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		dots.Name = 'Dots'
 		dots.Position = UDim2.fromOffset(4, 12)
@@ -7503,7 +7503,7 @@ components = {
 		arrow.Size = UDim2.fromOffset(4, 8)
 		arrow.Position = UDim2.new(1, -17, 0, 11)
 		arrow.BackgroundTransparency = 1
-		arrow.Image = getcustomasset('MeowClient/assets/new/expandright.png')
+		arrow.Image = getcustomasset('CryonicClient/assets/new/expandright.png')
 		arrow.ImageColor3 = Color3.fromRGB(140, 140, 140)
 		arrow.Rotation = 90
 		arrow.Parent = button
@@ -7838,7 +7838,7 @@ components = {
 		pin.Position = UDim2.new(1, -37, 0, 14)
 		pin.BackgroundTransparency = 1
 		pin.AutoButtonColor = false
-		pin.Image = getvapeasset('MeowClient/assets/new/pin.png')
+		pin.Image = getvapeasset('CryonicClient/assets/new/pin.png')
 		pin.ImageColor3 = color.Dark(uipallet.Text, 0.43)
 		pin.Parent = window
 		local dotsbutton = Instance.new('TextButton')
@@ -7850,7 +7850,7 @@ components = {
 		dotsbutton.Parent = window
 		local dots = Instance.new('ImageLabel')
 		dots.BackgroundTransparency = 1
-		dots.Image = getvapeasset('MeowClient/assets/new/overlaydots.png')
+		dots.Image = getvapeasset('CryonicClient/assets/new/overlaydots.png')
 		dots.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		dots.Position = UDim2.fromOffset(5, 15)
 		dots.Size = UDim2.fromOffset(2, 12)
@@ -8035,7 +8035,7 @@ components = {
 		local button = Instance.new('ImageButton')
 		button.AutoButtonColor = false
 		button.BackgroundTransparency = 1
-		button.Image = getvapeasset('MeowClient/assets/new/overlays.png')
+		button.Image = getvapeasset('CryonicClient/assets/new/overlays.png')
 		button.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		button.Position = UDim2.new(1, -34, 0, 7)
 		button.Size = UDim2.fromOffset(24, 24)
@@ -8061,7 +8061,7 @@ components = {
 		addCorner(window)
 		local icon = Instance.new('ImageLabel')
 		icon.BackgroundTransparency = 1
-		icon.Image = getvapeasset('MeowClient/assets/new/overlayslarge.png')
+		icon.Image = getvapeasset('CryonicClient/assets/new/overlayslarge.png')
 		icon.ImageColor3 = uipallet.Text
 		icon.Position = UDim2.fromOffset(10, 13)
 		icon.Size = UDim2.fromOffset(14, 12)
@@ -8194,14 +8194,14 @@ components = {
 		addCorner(search)
 		local icon = Instance.new('ImageLabel')
 		icon.BackgroundTransparency = 1
-		icon.Image = getvapeasset('MeowClient/assets/new/search.png')
+		icon.Image = getvapeasset('CryonicClient/assets/new/search.png')
 		icon.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		icon.Position = UDim2.new(1, -25, 0, 11)
 		icon.Size = UDim2.fromOffset(14, 14)
 		icon.Parent = search
 		local legiticon = Instance.new('ImageButton')
 		legiticon.BackgroundTransparency = 1
-		legiticon.Image = getvapeasset('MeowClient/assets/new/legit_switch.png')
+		legiticon.Image = getvapeasset('CryonicClient/assets/new/legit_switch.png')
 		legiticon.Name = 'Legit'
 		legiticon.Position = UDim2.fromOffset(8, 11)
 		legiticon.Size = UDim2.fromOffset(29, 16)
@@ -8341,7 +8341,7 @@ components = {
 		local close = addCloseButton(pane, true)
 		local back = Instance.new('ImageButton')
 		back.BackgroundTransparency = 1
-		back.Image = getvapeasset('MeowClient/assets/new/backmini.png')
+		back.Image = getvapeasset('CryonicClient/assets/new/backmini.png')
 		back.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		back.Position = UDim2.fromOffset(12, 14)
 		back.Size = UDim2.fromOffset(14, 14)
@@ -8373,7 +8373,7 @@ components = {
 			versionlabel.Position = UDim2.new(0, 0, 1, -16)
 			versionlabel.Size = UDim2.new(1, 0, 0, 16)
 			versionlabel.Text = 'Vape '..vape.Version..' '..(
-				isfile('MeowClient/profiles/v4/commit.txt') and readfile('MeowClient/profiles/v4/commit.txt'):sub(1, 6) or ''
+				isfile('CryonicClient/profiles/v4/commit.txt') and readfile('CryonicClient/profiles/v4/commit.txt'):sub(1, 6) or ''
 			)..' '
 			versionlabel.TextColor3 = color.Dark(uipallet.Text, 0.43)
 			versionlabel.TextSize = 10
@@ -8699,7 +8699,7 @@ components = {
 			arrow.Size = UDim2.fromOffset(5, 9)
 			arrow.Position = UDim2.fromOffset(10, 13)
 			arrow.BackgroundTransparency = 1
-			arrow.Image = getcustomasset('MeowClient/assets/new/expandright.png')
+			arrow.Image = getcustomasset('CryonicClient/assets/new/expandright.png')
 			arrow.ImageColor3 = color.Light(uipallet.Main, 0.37)
 			arrow.Rotation = 90
 			arrow.Parent = arrowbutton
@@ -8886,7 +8886,7 @@ components = {
 		icon.Size = UDim2.fromOffset(18, 12)
 		icon.Position = UDim2.fromOffset(10, 15)
 		icon.BackgroundTransparency = 1
-		icon.Image = getcustomasset('MeowClient/assets/new/targetstab.png')
+		icon.Image = getcustomasset('CryonicClient/assets/new/targetstab.png')
 		icon.Parent = window
 		local title = Instance.new('TextLabel')
 		title.Name = 'Title'
@@ -8952,20 +8952,20 @@ components = {
 		
 		optionapi.Players = components.TargetsButton({
 			Position = UDim2.fromOffset(11, 45),
-			Icon = getcustomasset('MeowClient/assets/new/targetplayers1.png'),
+			Icon = getcustomasset('CryonicClient/assets/new/targetplayers1.png'),
 			IconSize = UDim2.fromOffset(15, 16),
 			IconParent = tool,
-			ToolIcon = getcustomasset('MeowClient/assets/new/targetplayers2.png'),
+			ToolIcon = getcustomasset('CryonicClient/assets/new/targetplayers2.png'),
 			ToolSize = UDim2.fromOffset(11, 12),
 			Tooltip = 'Players',
 			Function = optionsettings.Function
 		}, window, tool)
 		optionapi.NPCs = components.TargetsButton({
 			Position = UDim2.fromOffset(112, 45),
-			Icon = getcustomasset('MeowClient/assets/new/targetnpc1.png'),
+			Icon = getcustomasset('CryonicClient/assets/new/targetnpc1.png'),
 			IconSize = UDim2.fromOffset(12, 16),
 			IconParent = tool,
-			ToolIcon = getcustomasset('MeowClient/assets/new/targetnpc2.png'),
+			ToolIcon = getcustomasset('CryonicClient/assets/new/targetnpc2.png'),
 			ToolSize = UDim2.fromOffset(9, 12),
 			Tooltip = 'NPCs',
 			Function = optionsettings.Function
@@ -9298,7 +9298,7 @@ components = {
 		button.Parent = holder
 		local icon = Instance.new('ImageLabel')
 		icon.BackgroundTransparency = 1
-		icon.Image = getvapeasset('MeowClient/assets/new/allowediconmini.png')
+		icon.Image = getvapeasset('CryonicClient/assets/new/allowediconmini.png')
 		icon.Position = UDim2.fromOffset(10, 14)
 		icon.Size = UDim2.fromOffset(14, 12)
 		icon.Parent = button
@@ -9340,7 +9340,7 @@ components = {
 		addCorner(textlistwindow)
 		local icon = Instance.new('ImageLabel')
 		icon.BackgroundTransparency = 1
-		icon.Image = getvapeasset('MeowClient/assets/new/allowedicon.png')
+		icon.Image = getvapeasset('CryonicClient/assets/new/allowedicon.png')
 		icon.Position = UDim2.fromOffset(10, 13)
 		icon.Size = UDim2.fromOffset(19, 16)
 		icon.Parent = textlistwindow
@@ -9396,7 +9396,7 @@ components = {
 		end
 		local add = Instance.new('ImageButton')
 		add.BackgroundTransparency = 1
-		add.Image = getvapeasset('MeowClient/assets/new/add.png')
+		add.Image = getvapeasset('CryonicClient/assets/new/add.png')
 		add.ImageColor3 = props.Color
 		add.ImageTransparency = 0.3
 		add.Position = UDim2.new(1, -26, 0, 8)
@@ -9477,7 +9477,7 @@ components = {
 				close.AutoButtonColor = false
 				close.BackgroundColor3 = Color3.new(1, 1, 1)
 				close.BackgroundTransparency = 1
-				close.Image = getvapeasset('MeowClient/assets/new/closetiny.png')
+				close.Image = getvapeasset('CryonicClient/assets/new/closetiny.png')
 				close.ImageColor3 = color.Light(uipallet.Text, 0.2)
 				close.ImageTransparency = 0.5
 				close.Position = UDim2.new(1, -27, 0, 8)
@@ -9838,7 +9838,7 @@ components = {
 		local knobknob = Instance.new('ImageLabel')
 		knobknob.AnchorPoint = Vector2.new(0.5, 0.5)
 		knobknob.BackgroundTransparency = 1
-		knobknob.Image = getvapeasset('MeowClient/assets/new/range.png')
+		knobknob.Image = getvapeasset('CryonicClient/assets/new/range.png')
 		knobknob.ImageColor3 = Color3.fromHSV(vape.GUIColor.Hue, vape.GUIColor.Sat, vape.GUIColor.Value)
 		knobknob.Position = UDim2.fromScale(0.5, 0.5)
 		knobknob.Size = UDim2.fromOffset(9, 16)
@@ -9850,7 +9850,7 @@ components = {
 		knobmaxknob.Rotation = 180
 		local arrow = Instance.new('ImageLabel')
 		arrow.BackgroundTransparency = 1
-		arrow.Image = getvapeasset('MeowClient/assets/new/rangeindicator.png')
+		arrow.Image = getvapeasset('CryonicClient/assets/new/rangeindicator.png')
 		arrow.ImageColor3 = color.Light(uipallet.Main, 0.14)
 		arrow.Position = UDim2.new(1, -56, 0, 10)
 		arrow.Size = UDim2.fromOffset(12, 6)
@@ -10013,7 +10013,7 @@ vape.Components = setmetatable(components, {
 })
 
 local source = shared.MascotV4Source
-source.Ensure('MeowClient/profiles/v4')
+source.Ensure('CryonicClient/profiles/v4')
 vape.ConfigCode = function()
 	if not vape.ConfigCodec then vape.ConfigCodec = assert(loadstring(source.Read('libraries/configcode.lua'), 'configcode'))() end
 	return vape.ConfigCodec
@@ -10138,13 +10138,13 @@ function vape:ReconcileProfiles(guiData)
 	for _, value in category.List or {} do add(value) end
 	local legacy = not guiData.ProfileListMigrated
 	if legacy then
-		local oldGui = loadJson('MeowClient/profiles/'..game.GameId..'.gui.txt') or {}
+		local oldGui = loadJson('CryonicClient/profiles/'..game.GameId..'.gui.txt') or {}
 		for _, value in oldGui.Profiles or {} do add(value) end
 	end
 	if listfiles then
 		local suffix = tostring(self.Place)
-		local folders = {'MeowClient/profiles/v4/'}
-		if legacy then table.insert(folders, 'MeowClient/profiles/'); table.insert(folders, 'MeowClient/configs/') end
+		local folders = {'CryonicClient/profiles/v4/'}
+		if legacy then table.insert(folders, 'CryonicClient/profiles/'); table.insert(folders, 'CryonicClient/configs/') end
 		for _, folder in folders do
 			local ok, paths = pcall(listfiles, folder)
 			if ok and type(paths) == 'table' then
@@ -10168,12 +10168,12 @@ function vape:ReconcileProfiles(guiData)
 end
 
 function vape:MigrateProfile(requested)
-	local targetGui = 'MeowClient/profiles/v4/'..game.GameId..'.gui.txt'
-	local oldGui = loadJson('MeowClient/profiles/'..game.GameId..'.gui.txt') or {}
+	local targetGui = 'CryonicClient/profiles/v4/'..game.GameId..'.gui.txt'
+	local oldGui = loadJson('CryonicClient/profiles/'..game.GameId..'.gui.txt') or {}
 	local currentGui = loadJson(targetGui)
 	local profile = requested or shared.VapeCustomProfile or (currentGui or oldGui).Profile or 'default'
-	local target = 'MeowClient/profiles/v4/'..profile..self.Place..'.txt'
-	local old = loadJson('MeowClient/configs/'..profile..self.Place..'.json') or loadJson('MeowClient/profiles/'..profile..self.Place..'.txt')
+	local target = 'CryonicClient/profiles/v4/'..profile..self.Place..'.txt'
+	local old = loadJson('CryonicClient/configs/'..profile..self.Place..'.json') or loadJson('CryonicClient/profiles/'..profile..self.Place..'.txt')
 	if type(old) == 'table' and not isfile(target) then
 		local data = {Modules = old.Modules or {}, Legit = {}, Categories = {}, v = 1}
 		for _, list in {old.Legit or {}, old.Kits or {}} do
@@ -10241,7 +10241,7 @@ function vape:FinishCompatibility()
 	self.Libraries.getfontsize = getfontbounds
 	self.RainbowTable = self.RainbowSliders
 	local function category(name, icon)
-		return self:CreateCategory({Name = name, Icon = getvapeasset('MeowClient/assets/new/'..icon..'.png'), Size = UDim2.fromOffset(16, 16)})
+		return self:CreateCategory({Name = name, Icon = getvapeasset('CryonicClient/assets/new/'..icon..'.png'), Size = UDim2.fromOffset(16, 16)})
 	end
 	local legit, kits = category('Legit', 'legit_mode_icon'), category('Kits', 'combat')
 	legit.Object.Position = UDim2.fromOffset(6, 102)
@@ -10318,7 +10318,7 @@ function vape:ImportConfigJSON(text, requestedName)
 	local data, exportedName = sharing.Decode(text, self.Place)
 	local base = sharing.ProfileName(requestedName ~= '' and requestedName or exportedName)
 	local name, suffix = base, 1
-	local folder = 'MeowClient/profiles/v4/'
+	local folder = 'CryonicClient/profiles/v4/'
 	while isfile(folder..name..self.Place..'.txt') or self.Categories.Profiles:GetValue(name) do
 		suffix += 1
 		name = base..' ('..suffix..')'
@@ -10346,7 +10346,7 @@ function vape:PublicConfigs(refresh)
 	local sharing = self:GetConfigSharing()
 	local key = self:PublicConfigBase()..tostring(self.Place)
 	if not refresh and self.PublicConfigCache and self.PublicConfigCache.Key == key then return self.PublicConfigCache.Rows, self.PublicConfigCache.Offline end
-	local cache = 'MeowClient/profiles/public-configs-cache.json'
+	local cache = 'CryonicClient/profiles/public-configs-cache.json'
 	local ok, body = pcall(game.HttpGet, game, self:PublicConfigBase()..'index.json', true)
 	local valid, rows = false, nil
 	if ok then valid, rows = pcall(sharing.Catalog, body, self.Place) end
@@ -10390,7 +10390,7 @@ function vape:PromptChangelog()
 		if not decoded or type(history) ~= 'table' or type(history.entries) ~= 'table' or #history.entries == 0 then return end
 		if not self.gui or not self.gui.Parent then return end
 		local revision = source.Hash(body)
-		local marker = 'MeowClient/profiles/changelog-seen.json'
+		local marker = 'CryonicClient/profiles/changelog-seen.json'
 		local seen = loadJson(marker)
 		shared.MeowClientChangelogSeen = shared.MeowClientChangelogSeen or {}
 		if (seen and seen.Revision == revision) or shared.MeowClientChangelogSeen[revision] then return end

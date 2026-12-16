@@ -1,10 +1,10 @@
-local source = {Root = 'MeowClient/'}
+local source = {Root = 'CryonicClient/'}
 local base = shared.CryonicSourceUrl or shared.MascotV4SourceUrl
 if base == nil and not shared.VapeDeveloper then base = 'https://raw.githubusercontent.com/jaysean19875/CryonicClient/main/release/' end
 source.Base = type(base) == 'string' and base:match('^https://') and base:gsub('/+$', '')..'/' or nil
 
 local function relative(path)
-	path = path:gsub('\\', '/'):gsub('^MeowClient/', '')
+	path = path:gsub('\\', '/'):gsub('^CryonicClient/', '')
 	path = path:gsub('^MascotV4/', '')
 	assert(not path:find('..', 1, true) and path:sub(1, 1) ~= '/' and not path:find(':', 1, true), 'Invalid Cryonic source path')
 	return path

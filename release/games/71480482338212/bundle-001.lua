@@ -1210,7 +1210,7 @@ end)
 
 if not bedfight.Sword then
 	local reason = not gameLoaded and tostring(gameError):match('^[^%c]*') or 'unknown'
-	pcall(writefile, 'MeowClient/profiles/bedfighterror.txt', tostring(gameError))
+	pcall(writefile, 'CryonicClient/profiles/bedfighterror.txt', tostring(gameError))
 	notif('AetherV2', 'BedFight could not read the game ('..reason:sub(1, 160)..'). Reinject in a moment.', 15, 'alert')
 elseif store.anticheat.Tripped then
 	notif('AetherV2', 'The game\'s anticheat had already flagged this session before AetherV2 loaded, so nothing you do reaches the server. Rejoin and load AetherV2 before any other script.', 30, 'alert')
@@ -5900,7 +5900,7 @@ run(function()
 	local lastHop = 0
 	local strict = false
 	local logged = false
-	local LOG = 'MeowClient/profiles/infiniteflylog.txt'
+	local LOG = 'CryonicClient/profiles/infiniteflylog.txt'
 	local filtered
 	local rayCheck = RaycastParams.new()
 	rayCheck.RespectCanCollide = true
@@ -9927,14 +9927,14 @@ run(function()
 	local DIG_SEEK, DIG_RANGE = 40, 17
 	local BODY_BOX = Vector3.new(1.6, 4.6, 1.6)
 	local HEAD_PAUSE = {'AntiHit', 'AntiSuffocate'}
-	local HEALTH_FILE = 'MeowClient/profiles/bedfightblocks.json'
+	local HEALTH_FILE = 'CryonicClient/profiles/bedfightblocks.json'
 	local BRIDGE = {'Wool$', '^Wood Plank$', '^Stone Brick$', '^Blastproof Ceramic$', '^Obsidian$'}
 	local KEYS = {Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D, Enum.KeyCode.Space}
 	local PAUSE = {'Speed', 'Fly', 'LongFly', 'LongJump', 'TPGlide'}
 	local LINES = {Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1), Vector3.new(0, 1, 0)}
 	local SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}
 	local paused = {}
-	local OWNED_FILE = 'MeowClient/profiles/autowinowned.json'
+	local OWNED_FILE = 'CryonicClient/profiles/autowinowned.json'
 	local savedOwned
 	local helpersReady = false
 
@@ -12902,7 +12902,7 @@ run(function()
 	local function persist(plr, reason)
 		pcall(function()
 			if isfolder and not isfolder('MeowClient') then makefolder('MeowClient') end
-			local path = 'MeowClient/exploiters.json'
+			local path = 'CryonicClient/exploiters.json'
 			local decoded = {}
 			if isfile and isfile(path) then
 				local body = select(2, pcall(readfile, path))
@@ -14254,7 +14254,7 @@ run(function()
 		arrow.Position = UDim2.fromScale(0.5, 0.5)
 		arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 		arrow.BackgroundTransparency = 1
-		arrow.Image = vape.Libraries.getcustomasset('MeowClient/assets/new/arrowmodule.png')
+		arrow.Image = vape.Libraries.getcustomasset('CryonicClient/assets/new/arrowmodule.png')
 		arrow.ImageColor3 = ALARM
 		arrow.Visible = false
 		arrow.Parent = vape.gui
@@ -14514,7 +14514,7 @@ run(function()
 	local left = setmetatable({}, {__mode = 'k'})
 	local full = {}
 	local httpService = cloneref(game:GetService('HttpService'))
-	local HEALTH_FILE = 'MeowClient/profiles/bedfightblocks.json'
+	local HEALTH_FILE = 'CryonicClient/profiles/bedfightblocks.json'
 	local fullSaved = 0
 	pcall(function()
 		if isfile and isfile(HEALTH_FILE) then

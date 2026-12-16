@@ -1222,7 +1222,7 @@ run(function()
 	RegionLock = vape.Categories.Utility:CreateModule({
 		Name = "RegionLock",
 		Function = function(Callback: boolean)
-			writefile(`MeowClient/profiles/regionlock.txt`, tostring(Callback))
+			writefile(`CryonicClient/profiles/regionlock.txt`, tostring(Callback))
 			getgenv().regionLockActive = Callback
 		end,
 		Tooltip = 'Skips matches hosted outside your chosen regions'
@@ -2102,11 +2102,11 @@ end)
 --@aether-file World/NightmareEmote.lua
 run(function()
  if not vape.Libraries.emoteaudio then
-  vape.Libraries.emoteaudio = loadstring(readfile('MeowClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
+  vape.Libraries.emoteaudio = loadstring(readfile('CryonicClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
   vape:Clean(function() vape.Libraries.emoteaudio:Destroy() end)
  end
  local emoteAudio = vape.Libraries.emoteaudio
- local effects = loadstring(readfile('MeowClient/libraries/nightmare.lua'))()(playersService, game:GetService('ReplicatedStorage'), runService, tweenService, emoteAudio)
+ local effects = loadstring(readfile('CryonicClient/libraries/nightmare.lua'))()(playersService, game:GetService('ReplicatedStorage'), runService, tweenService, emoteAudio)
  vape:Clean(function() effects:Destroy() end)
  local NightmareEmote
  NightmareEmote = vape.Categories.World:CreateModule({
@@ -3509,7 +3509,7 @@ end)
 --@aether-file Utility/EmoteWheelEditor.lua
 run(function()
  if not vape.Libraries.emoteaudio then
-  vape.Libraries.emoteaudio = loadstring(readfile('MeowClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
+  vape.Libraries.emoteaudio = loadstring(readfile('CryonicClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
   vape:Clean(function() vape.Libraries.emoteaudio:Destroy() end)
  end
  local emoteAudio = vape.Libraries.emoteaudio
@@ -3743,7 +3743,7 @@ run(function()
     local Delay
     local Notify
 
-    local STATE_FILE = 'MeowClient/profiles/autowin.json'
+    local STATE_FILE = 'CryonicClient/profiles/autowin.json'
 
     local function readState()
         if not isfile or not isfile(STATE_FILE) then return nil end

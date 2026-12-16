@@ -1,7 +1,7 @@
 -- Optional local developer mode.
 --[=[
 shared.VapeDeveloper = true
-shared.CryonicSourceRoot = 'MeowClient/'
+shared.CryonicSourceRoot = 'CryonicClient/'
 --]=]
 
 local function runMain(...)
@@ -19,7 +19,7 @@ end
 local loadstring = shared.MeowClientCompile
 local outputWarning = warn
 local warn = function(...) if not shared.MeowClientCloset then outputWarning(...) end end
-local source = assert(loadstring(readfile('MeowClient/libraries/source.lua'), 'Cryonic source'))()
+local source = assert(loadstring(readfile('CryonicClient/libraries/source.lua'), 'Cryonic source'))()
 source.Migrate()
 local loading = shared.MeowClientLoading
 if shared.MeowClientCloset then
@@ -160,7 +160,7 @@ local function hashString(text)
 end
 local function installedCommit()
 	local ok, contents = pcall(function()
-	 return game:GetService('HttpService'):JSONDecode(readfile('MeowClient/contents.json'))
+	 return game:GetService('HttpService'):JSONDecode(readfile('CryonicClient/contents.json'))
 	end)
 	return ok and type(contents) == 'table' and tostring(contents.rev or 'local') or 'local'
 end
@@ -184,8 +184,8 @@ local MEMORY_STUB = '--@aether-memory '
 
 local function memoryBody(folder, name)
 	local rel = 'games/'..folder..'/'..name
-	if shared.VapeDeveloper and isfile('MeowClient/'..rel) then
-		local ok, body = pcall(readfile, 'MeowClient/'..rel)
+	if shared.VapeDeveloper and isfile('CryonicClient/'..rel) then
+		local ok, body = pcall(readfile, 'CryonicClient/'..rel)
 		if ok and type(body) == 'string' and body ~= '' then return body end
 	end
 	local ref = installedCommit()
@@ -250,7 +250,7 @@ local function downloadParallel(folder, names, memory)
 			if memory[name] then
 				ok, body = pcall(memoryBody, folder, name)
 			else
-				ok, body = pcall(downloadFile, 'MeowClient/games/'..folder..'/'..name)
+				ok, body = pcall(downloadFile, 'CryonicClient/games/'..folder..'/'..name)
 			end
 			if ok then
 				bodies[idx] = body
@@ -321,7 +321,7 @@ end
 
 local function buildPack(job)
 	local folder = job.Folder
-	local listPath = 'MeowClient/games/'..folder..'/files.txt'
+	local listPath = 'CryonicClient/games/'..folder..'/files.txt'
 
 	local list = isfile(listPath) and select(2, pcall(readfile, listPath)) or nil
 	if type(list) ~= 'string' or list == '' then
@@ -344,7 +344,7 @@ local function buildPack(job)
 	job.Key = packKey(folder, list)
 	local hasMemory = next(memory) ~= nil
 
-	local packPath = 'MeowClient/games/'..folder..'/pack.lua'
+	local packPath = 'CryonicClient/games/'..folder..'/pack.lua'
 	local detail = trail and trail.Detail
 	-- Developer launches always rebuild from the current source files.
 	if isfile(packPath) and not detail and not shared.VapeDeveloper then
@@ -513,7 +513,7 @@ local function armMatchHold()
 	if not env or env.matchDodgeHold then return end
 	local function left(name)
 		local ok, value = pcall(function()
-			local path = 'MeowClient/profiles/'..name..'.txt'
+			local path = 'CryonicClient/profiles/'..name..'.txt'
 			return isfile(path) and readfile(path)
 		end)
 		return ok and value == 'true'
@@ -619,7 +619,7 @@ local players = game:GetService('Players')
 while not players.LocalPlayer do players:GetPropertyChangedSignal('LocalPlayer'):Wait() end
 players.LocalPlayer:WaitForChild('PlayerGui')
 shared.vapereload = true
-assert(loadstring(readfile('MeowClient/init.lua'), 'Cryonic loader'))({Closet = __MEOW_CLOSET__})]]
+assert(loadstring(readfile('CryonicClient/init.lua'), 'Cryonic loader'))({Closet = __MEOW_CLOSET__})]]
 			teleportScript = teleportScript:gsub('__MEOW_CLOSET__', tostring(shared.MeowClientCloset == true))
 			if shared.VapeDeveloper then
 				teleportScript = 'shared.VapeDeveloper = true\n'..teleportScript
@@ -669,13 +669,13 @@ assert(loadstring(readfile('MeowClient/init.lua'), 'Cryonic loader'))({Closet = 
 	end
 end
 
-if not isfile('MeowClient/profiles/gui.txt') then
-	writefile('MeowClient/profiles/gui.txt', 'new')
+if not isfile('CryonicClient/profiles/gui.txt') then
+	writefile('CryonicClient/profiles/gui.txt', 'new')
 end
 local gui = 'new'
 
-if not isfolder('MeowClient/assets/'..gui) then
-	makefolder('MeowClient/assets/'..gui)
+if not isfolder('CryonicClient/assets/'..gui) then
+	makefolder('CryonicClient/assets/'..gui)
 end
 if shared.vape then
 	local previous = shared.vape
@@ -696,7 +696,7 @@ if shared.AetherProfiler and type(shared.AetherProfiler.Destroy) == 'function' t
 end
 shared.AetherProfiler = nil
 pcall(function()
-	local chunk = loadstring(downloadFile('MeowClient/libraries/profiler.lua'), 'profiler')
+	local chunk = loadstring(downloadFile('CryonicClient/libraries/profiler.lua'), 'profiler')
 	shared.AetherProfiler = chunk and chunk() or nil
 end)
 
@@ -710,13 +710,13 @@ if trail and trail.Crashed and not trail.Reported then
 end
 mark('gui compile')
 -- Developer entrypoints must load their own GUI instead of the installed Aether cache.
-local developerSourceRoot = shared.VapeDeveloper and (shared.CryonicSourceRoot or 'MeowClient/') or nil
+local developerSourceRoot = shared.VapeDeveloper and (shared.CryonicSourceRoot or 'CryonicClient/') or nil
 if developerSourceRoot and developerSourceRoot:sub(-1) ~= '/' then developerSourceRoot ..= '/' end
 shared.CryonicSourceRoot = developerSourceRoot
-local guiPath = (developerSourceRoot or 'MeowClient/')..'guis/'..gui..'.lua'
+local guiPath = (developerSourceRoot or 'CryonicClient/')..'guis/'..gui..'.lua'
 if developerSourceRoot then
 	assert(isfile(guiPath), '[Cryonic] Missing local GUI: '..guiPath..'. Copy the complete Cryonic folder into your executor workspace.')
-	assert(isfile(developerSourceRoot..'assets/new/MeowClient logo.png'), '[Cryonic] Missing assets/new/MeowClient logo.png in the local source folder.')
+	assert(isfile(developerSourceRoot..'assets/new/CryonicClient logo.png'), '[Cryonic] Missing assets/new/CryonicClient logo.png in the local source folder.')
 end
 local guiChunk, guiErr = loadstring(downloadFile(guiPath), 'gui')
 if not guiChunk and not developerSourceRoot then
@@ -728,7 +728,7 @@ if not guiChunk and not developerSourceRoot then
 		end
 	end
 	if not guiChunk then
-		pcall(delfile, 'MeowClient/profiles/contents.index.json')
+		pcall(delfile, 'CryonicClient/profiles/contents.index.json')
 		report('gui', 'compile', guiErr)
 		error('[Cryonic] The '..tostring(gui)..' frontend failed to compile: '..tostring(guiErr))
 	end
@@ -836,7 +836,7 @@ if not shared.VapeIndependent then
 	if superseded() then return end
 	mark('custom modules')
 	pcall(function()
-		local folder = 'MeowClient/custommodules'
+		local folder = 'CryonicClient/custommodules'
 		if not isfolder(folder) then
 			pcall(makefolder, folder)
 			pcall(writefile, folder..'/example.lua', [==[gamesLoaded = 0

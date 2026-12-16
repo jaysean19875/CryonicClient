@@ -153,12 +153,12 @@ local function downloadFile(path, func)
 end
 
 run(function()
-	vape.Libraries.combat = loadstring(downloadFile('MeowClient/libraries/combat.lua'), 'combat')()
+	vape.Libraries.combat = loadstring(downloadFile('CryonicClient/libraries/combat.lua'), 'combat')()
 	getgenv().AetherCombat = vape.Libraries.combat
 	shared.AetherCombat = vape.Libraries.combat
 end)
 run(function()
-	vape.Libraries.bedwarsutil = loadstring(downloadFile('MeowClient/libraries/bedwarsutil.lua'), 'bedwarsutil')()
+	vape.Libraries.bedwarsutil = loadstring(downloadFile('CryonicClient/libraries/bedwarsutil.lua'), 'bedwarsutil')()
 	shared.AetherBedWarsUtil = vape.Libraries.bedwarsutil
 end)
 
@@ -261,7 +261,7 @@ local function addBlur(parent)
 	blur.Size = UDim2.new(1, 89, 1, 52)
 	blur.Position = UDim2.fromOffset(-48, -31)
 	blur.BackgroundTransparency = 1
-	blur.Image = getcustomasset('MeowClient/assets/new/blur.png')
+	blur.Image = getcustomasset('CryonicClient/assets/new/blur.png')
 	blur.ScaleType = Enum.ScaleType.Slice
 	blur.SliceCenter = Rect.new(52, 31, 261, 502)
 	blur.Parent = parent
@@ -1610,7 +1610,7 @@ shared.gg = {}
 run(function()
 	canDebug = not table.find({'Solara', 'Xeno'}, (identifyexecutor and ({identifyexecutor()})[1]) or '') and true or false
 	if not canDebug then
-		local cheatenginelib = loadstring(downloadFile('MeowClient/libraries/cheatenginelib.lua'), 'cheatenginelib')(vape, vapeEvents, entitylib)
+		local cheatenginelib = loadstring(downloadFile('CryonicClient/libraries/cheatenginelib.lua'), 'cheatenginelib')(vape, vapeEvents, entitylib)
 		require = function(v)
 			return cheatenginelib[({v:GetFullName():gsub(lplr.Name, 'PlayerTemplate')})[1]]:await()
 		end
@@ -2438,7 +2438,7 @@ run(function()
 	local packages
 	local function getPackages()
 		if not packages then
-			packages = httpService:JSONDecode(downloadFile('MeowClient/profiles/remotes.json'))
+			packages = httpService:JSONDecode(downloadFile('CryonicClient/profiles/remotes.json'))
 		end
 		return packages
 	end
@@ -4792,7 +4792,7 @@ function SessionSupervisor.new(module,options)
 end
 function SessionSupervisor:WriteState()
     safe('session.state',function()
-        writefile('MeowClient/profiles/autowin.json',httpService:JSONEncode({enabled=self.Module.Enabled,resume=self.Options.ResumeInLobby.Enabled,queue=self.Options.Gamemode.Value,fallback=store.queueType,stamp=os.time()}))
+        writefile('CryonicClient/profiles/autowin.json',httpService:JSONEncode({enabled=self.Module.Enabled,resume=self.Options.ResumeInLobby.Enabled,queue=self.Options.Gamemode.Value,fallback=store.queueType,stamp=os.time()}))
     end)
 end
 function SessionSupervisor:ResolveQueue()
@@ -17622,7 +17622,7 @@ run(function()
 	function Extra.Prepare()
 		if not Extra.Navigation then
 			local ok, lib = pcall(function()
-				return loadstring(downloadFile('MeowClient/libraries/navigation.lua'), 'navigation')()
+				return loadstring(downloadFile('CryonicClient/libraries/navigation.lua'), 'navigation')()
 			end)
 			if not ok or type(lib) ~= 'table' then
 				return false, tostring(lib)
@@ -17714,7 +17714,7 @@ run(function()
 
 	function Extra.WriteState(enabled)
 		pcall(function()
-			writefile('MeowClient/profiles/autowin.json', httpService:JSONEncode({
+			writefile('CryonicClient/profiles/autowin.json', httpService:JSONEncode({
 				enabled = enabled,
 				resume = Extra.ResumeInLobby and Extra.ResumeInLobby.Enabled or false,
 				queue = store.queueType,
@@ -18989,7 +18989,7 @@ run(function()
 	RegionLock = vape.Categories.Utility:CreateModule({
 		Name = "RegionLock",
 		Function = function(Callback: boolean)
-			writefile(`MeowClient/profiles/regionlock.txt`, tostring(Callback))
+			writefile(`CryonicClient/profiles/regionlock.txt`, tostring(Callback))
 			getgenv().regionLockActive = Callback
 			getgenv().regionLockAllowed = not Callback
 			if Callback then
@@ -19177,7 +19177,7 @@ end)
 --@aether-file Utility/EmoteWheelEditor.lua
 run(function()
  if not vape.Libraries.emoteaudio then
-  vape.Libraries.emoteaudio = loadstring(readfile('MeowClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
+  vape.Libraries.emoteaudio = loadstring(readfile('CryonicClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
   vape:Clean(function() vape.Libraries.emoteaudio:Destroy() end)
  end
  local emoteAudio = vape.Libraries.emoteaudio
@@ -23457,7 +23457,7 @@ run(function()
 	local function PrepareNavigation()
 		if not Navigation then
 			local ok, lib = pcall(function()
-				return loadstring(downloadFile('MeowClient/libraries/navigation.lua'), 'navigation')()
+				return loadstring(downloadFile('CryonicClient/libraries/navigation.lua'), 'navigation')()
 			end)
 			if not ok or type(lib) ~= 'table' then
 				return false, tostring(lib)
@@ -27456,7 +27456,7 @@ run(function()
 		close.Position = UDim2.new(1, -35, 0, 9)
 		close.BackgroundColor3 = Color3.new(1, 1, 1)
 		close.BackgroundTransparency = 1
-		close.Image = getcustomasset('MeowClient/assets/new/close.png')
+		close.Image = getcustomasset('CryonicClient/assets/new/close.png')
 		close.ImageColor3 = color.Light(uipallet.Text, 0.2)
 		close.ImageTransparency = 0.5
 		close.AutoButtonColor = false
@@ -27571,7 +27571,7 @@ run(function()
 		searchicon.Size = UDim2.fromOffset(14, 14)
 		searchicon.Position = UDim2.new(1, -26, 0, 8)
 		searchicon.BackgroundTransparency = 1
-		searchicon.Image = getcustomasset('MeowClient/assets/new/search.png')
+		searchicon.Image = getcustomasset('CryonicClient/assets/new/search.png')
 		searchicon.ImageColor3 = color.Light(uipallet.Main, 0.37)
 		searchicon.Parent = searchbkg
 		local children = Instance.new('ScrollingFrame')
@@ -27715,7 +27715,7 @@ run(function()
 		textbuttonicon.Position = UDim2.fromScale(0.5, 0.5)
 		textbuttonicon.AnchorPoint = Vector2.new(0.5, 0.5)
 		textbuttonicon.BackgroundTransparency = 1
-		textbuttonicon.Image = getcustomasset('MeowClient/assets/new/add.png')
+		textbuttonicon.Image = getcustomasset('CryonicClient/assets/new/add.png')
 		textbuttonicon.ImageColor3 = Color3.fromHSV(0.46, 0.96, 0.52)
 		textbuttonicon.Parent = textbutton
 		local childrenlist = Instance.new('Frame')
@@ -27809,7 +27809,7 @@ run(function()
 			close.Position = UDim2.new(1, -23, 0, 6)
 			close.BackgroundColor3 = Color3.new(1, 1, 1)
 			close.BackgroundTransparency = 1
-			close.Image = getcustomasset('MeowClient/assets/new/closemini.png')
+			close.Image = getcustomasset('CryonicClient/assets/new/closemini.png')
 			close.ImageColor3 = color.Light(uipallet.Text, 0.2)
 			close.ImageTransparency = 0.5
 			close.AutoButtonColor = false
@@ -39738,7 +39738,7 @@ run(function()
 	local LowGraphics
 	local MinQuality
 
-	local BLUR_PATH = 'MeowClient/assets/new/blur.png'
+	local BLUR_PATH = 'CryonicClient/assets/new/blur.png'
 	local BLUR_FALLBACK = 'rbxassetid://14898786664'
 	local SLICE_CENTER = Rect.new(52, 31, 261, 502)
 	local OVERLAY_NAME = 'AetherBlur'
@@ -43990,7 +43990,7 @@ run(function()
 		local Arrow: ImageLabel = Instance.new("ImageLabel")
 		Arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 		Arrow.BackgroundTransparency = 1
-		Arrow.Image = GetVapeAsset(`MeowClient/assets/new/expandright.png`)
+		Arrow.Image = GetVapeAsset(`CryonicClient/assets/new/expandright.png`)
 		Arrow.ImageColor3 = Color.Dark(UIPallet.Text, 0.16)
 		Arrow.Position = UDim2.fromScale(0.5, 0.5)
 		Arrow.Rotation = Step < 0 and 180 or 0
@@ -44011,7 +44011,7 @@ run(function()
 
 	BedDefense = vape:CreateOverlay({
 		Name = "Bed Defense",
-		Icon = GetVapeAsset(`MeowClient/assets/new/legit_bedalarm.png`),
+		Icon = GetVapeAsset(`CryonicClient/assets/new/legit_bedalarm.png`),
 		Size = UDim2.fromOffset(16, 16),
 		Position = UDim2.fromOffset(12, 13),
 		CategorySize = 240,
@@ -51745,7 +51745,7 @@ run(function()
 	local function persist(plr, reason)
 		pcall(function()
 			if isfolder and not isfolder('aetherv2') then makefolder('aetherv2') end
-			local path = 'MeowClient/exploiters.json'
+			local path = 'CryonicClient/exploiters.json'
 			local decoded = {}
 			if isfile and isfile(path) then
 				local body = select(2, pcall(readfile, path))
@@ -54906,7 +54906,7 @@ end)
 run(function()
 	local Main = vape.Libraries.mergedModule(vape.Categories.Legit, {
 		Name = 'MP3Player',
-		Tooltip = 'Plays your mp3 files from the MeowClient/songs folder'
+		Tooltip = 'Plays your mp3 files from the CryonicClient/songs folder'
 	})
 
 run(function()
@@ -54923,7 +54923,7 @@ run(function()
     local PulseColor
     local PulseRegions
 
-    local SONGS = 'MeowClient/songs'
+    local SONGS = 'CryonicClient/songs'
 
     local soundService = game:GetService('SoundService')
     local sound
@@ -55360,7 +55360,7 @@ run(function()
                 refreshHUD()
             end
         end,
-        Tooltip = 'Plays your mp3 files from the MeowClient/songs folder',
+        Tooltip = 'Plays your mp3 files from the CryonicClient/songs folder',
         Size = UDim2.fromOffset(236, 66),
         ExtraText = function()
             local track = tracks[index]
@@ -58560,7 +58560,7 @@ run(function()
                         Size = UDim2.new(1, 89, 1, 52),
                         Position = UDim2.fromOffset(-48, -31),
                         BackgroundTransparency = 1,
-                        Image = getcustomasset('MeowClient/assets/new/blur.png'),
+                        Image = getcustomasset('CryonicClient/assets/new/blur.png'),
                         ScaleType = Enum.ScaleType.Slice,
                         SliceCenter = Rect.new(52, 31, 261, 502)
                     }),
@@ -59724,11 +59724,11 @@ end)
 --@aether-file World/NightmareEmote.lua
 run(function()
  if not vape.Libraries.emoteaudio then
-  vape.Libraries.emoteaudio = loadstring(readfile('MeowClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
+  vape.Libraries.emoteaudio = loadstring(readfile('CryonicClient/libraries/emoteaudio.lua'))()(bedwars.EmoteController)
   vape:Clean(function() vape.Libraries.emoteaudio:Destroy() end)
  end
  local emoteAudio = vape.Libraries.emoteaudio
- local effects = loadstring(readfile('MeowClient/libraries/nightmare.lua'))()(playersService, game:GetService('ReplicatedStorage'), runService, tweenService, emoteAudio)
+ local effects = loadstring(readfile('CryonicClient/libraries/nightmare.lua'))()(playersService, game:GetService('ReplicatedStorage'), runService, tweenService, emoteAudio)
  vape:Clean(function() effects:Destroy() end)
  local NightmareEmote
  NightmareEmote = vape.Categories.World:CreateModule({
@@ -61003,7 +61003,7 @@ run(function()
 					end)
 					return
 				end
-				writefile("MeowClient/profiles/matchdodge.txt", tostring(matchDodgeActive))
+				writefile("CryonicClient/profiles/matchdodge.txt", tostring(matchDodgeActive))
 				getgenv().matchDodgeActive = matchDodgeActive
 
 				if matchDodgeActive then
@@ -61414,7 +61414,7 @@ run(function()
 				break
 			end
 
-			local json = isfile("MeowClient/profiles/matchdodge.json") and readfile("MeowClient/profiles/matchdodge.json")
+			local json = isfile("CryonicClient/profiles/matchdodge.json") and readfile("CryonicClient/profiles/matchdodge.json")
 
 			if vape.Loaded and json then
 				local ok, result = pcall(v2.JSONDecode, v2, json)
@@ -61446,7 +61446,7 @@ run(function()
 						local json2 = v2:JSONEncode(tbl5.AutoMatchDodge)
 
 						if json2 ~= json then
-							writefile("MeowClient/profiles/matchdodge.json", json2)
+							writefile("CryonicClient/profiles/matchdodge.json", json2)
 							json = json2
 						end
 					end
@@ -64313,7 +64313,7 @@ run(function()
 	local RangeVisualizer, RangeGlow, RangeColor
 	local RangeRing, RangeConnection
 	local RangeGeneration = 0
-	local CreateRangeRing = loadstring(downloadFile('MeowClient/libraries/rangecircle.lua'), 'rangecircle')()
+	local CreateRangeRing = loadstring(downloadFile('CryonicClient/libraries/rangecircle.lua'), 'rangecircle')()
 
 	local function StopRangeRing()
 		RangeGeneration += 1
@@ -64325,7 +64325,7 @@ run(function()
 		StopRangeRing()
 		if not Killaura or not Killaura.Enabled or not RangeVisualizer or not RangeVisualizer.Enabled or not RangeColor then return end
 		local generation = RangeGeneration
-		local ring = CreateRangeRing(downloadFile('MeowClient/assets/new/range-ring-2.mesh', getcustomasset), 2)
+		local ring = CreateRangeRing(downloadFile('CryonicClient/assets/new/range-ring-2.mesh', getcustomasset), 2)
 		if generation ~= RangeGeneration then ring:Destroy(); return end
 		RangeRing = ring
 		RangeConnection = RunService.RenderStepped:Connect(function(dt)
@@ -68008,8 +68008,8 @@ run(function()
 
 	local PLAYBACK_UPDATE_MODES = { "PreRender", "Heartbeat", "RenderStepped", "PreSimulation" }
 
-	if not isfolder("MeowClient/replays") then
-		makefolder("MeowClient/replays")
+	if not isfolder("CryonicClient/replays") then
+		makefolder("CryonicClient/replays")
 	end
 
 	local DEFAULT_ANIMATIONS = {
@@ -68763,14 +68763,14 @@ run(function()
 		local filename  = ("%*%*.json"):format(mapPrefix and mapPrefix .. "_" or "", recorder.MatchId)
 
 		return pcall(function()
-			writefile(("%*/%*"):format("MeowClient/replays", filename), httpService:JSONEncode(recorder))
+			writefile(("%*/%*"):format("CryonicClient/replays", filename), httpService:JSONEncode(recorder))
 		end) and filename or nil
 	end
 
 	local function refreshReplayList()
 		local files = {}
 
-		for _, path in listfiles("MeowClient/replays") do
+		for _, path in listfiles("CryonicClient/replays") do
 			local name = path:match("([^/\\]+)$")
 
 			if name and name:sub(-5) == ".json" then
@@ -70066,7 +70066,7 @@ run(function()
 		blur.Size = UDim2.new(1, 89, 1, 52)
 		blur.Position = UDim2.fromOffset(-48, -31)
 		blur.BackgroundTransparency = 1
-		blur.Image = getvapeasset("MeowClient/assets/new/blur.png")
+		blur.Image = getvapeasset("CryonicClient/assets/new/blur.png")
 		blur.ScaleType = Enum.ScaleType.Slice
 		blur.SliceCenter = Rect.new(52, 31, 261, 502)
 		blur.Parent = frame
@@ -71014,7 +71014,7 @@ run(function()
 	local function playReplay()
 		stopPlayback()
 		local selection = replayDropdown.Value
-		local path      = ("%*/%*"):format("MeowClient/replays", selection)
+		local path      = ("%*/%*"):format("CryonicClient/replays", selection)
 		if selection == "None" or not isfile(path) then
 			notif("ReplayMod", "No replay selected", 5, "alert")
 			return
@@ -71403,7 +71403,7 @@ run(function()
 		Name = "Delete replay",
 		Function = function()
 			local selection = replayDropdown.Value
-			local path      = ("%*/%*"):format("MeowClient/replays", selection)
+			local path      = ("%*/%*"):format("CryonicClient/replays", selection)
 
 			if selection ~= "None" and isfile(path) then
 				delfile(path)
@@ -72708,9 +72708,9 @@ run(function()
 		if assetfunction and library and writefile then
 			local ok, result = pcall(function()
 				local body = readfile(path)
-				local staged = 'MeowClient/assets/registered/mc-'..library.Fingerprint(body)..'.png'
+				local staged = 'CryonicClient/assets/registered/mc-'..library.Fingerprint(body)..'.png'
 				if not isfile(staged) then
-					if not isfolder('MeowClient/assets/registered') then makefolder('MeowClient/assets/registered') end
+					if not isfolder('CryonicClient/assets/registered') then makefolder('CryonicClient/assets/registered') end
 					writefile(staged, body)
 				end
 				return assetfunction(staged)
@@ -74405,7 +74405,7 @@ run(function()
 				for face in faces do
 					local key = 'bed_'..nearest..'_'..piece..'_'..face:lower()
 					if not assets[key] then
-						assets[key] = register('MeowClient/assets/minecraft/beds/faces/'..nearest..'_'..piece..'_'..face:lower()..'.png', key)
+						assets[key] = register('CryonicClient/assets/minecraft/beds/faces/'..nearest..'_'..piece..'_'..face:lower()..'.png', key)
 					end
 					if not assets[key] then return end
 					textures[piece][face] = assets[key]
@@ -74993,7 +74993,7 @@ run(function()
 		local gen = generation
 		if not library then
 			local ok, result = pcall(function()
-				return loadstring(downloadFile('MeowClient/libraries/mctextures.lua'), 'mctextures')()
+				return loadstring(downloadFile('CryonicClient/libraries/mctextures.lua'), 'mctextures')()
 			end)
 			if not ok or type(result) ~= 'table' then
 				notif('MinecraftTextures', 'Could not load the texture builder.', 6, 'alert')

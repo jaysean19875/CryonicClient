@@ -28,11 +28,11 @@ do
             ['74441430126650'] = '71480482338212',
         }
         if ALIASES[raw] then place = ALIASES[raw] end
-        if not isfolder('MeowClient') then makefolder('MeowClient') end
-        if not isfolder('MeowClient/profiles') then makefolder('MeowClient/profiles') end
-        if not isfolder('MeowClient/profiles/v4') then makefolder('MeowClient/profiles/v4') end
-        local guiPath = 'MeowClient/profiles/v4/'..place..'.gui.txt'
-        local zoePath = 'MeowClient/profiles/v4/Zoe'..place..'.txt'
+        if not isfolder('CryonicClient') then makefolder('CryonicClient') end
+        if not isfolder('CryonicClient/profiles') then makefolder('CryonicClient/profiles') end
+        if not isfolder('CryonicClient/profiles/v4') then makefolder('CryonicClient/profiles/v4') end
+        local guiPath = 'CryonicClient/profiles/v4/'..place..'.gui.txt'
+        local zoePath = 'CryonicClient/profiles/v4/Zoe'..place..'.txt'
         -- Make sure the Zoe profile itself exists. If it is missing the GUI has
         -- nothing to load and silently lands on 'default', which is the failure this
         -- whole block exists to prevent. Fetch the seed from the release and write it.
@@ -45,7 +45,7 @@ do
                 if okSeed and type(seedBody) == 'string' and seedBody ~= ''
                     and not seedBody:lower():match('^%s*<!doctype') then
                     writefile(zoePath, seedBody)
-                    pcall(writefile, 'MeowClient/profiles/v4/Zoe'..place..'.backup.txt', seedBody)
+                    pcall(writefile, 'CryonicClient/profiles/v4/Zoe'..place..'.backup.txt', seedBody)
                     hasZoe = true
                     break
                 end
@@ -98,9 +98,9 @@ if not body then
             shared.MeowClientBootstrapCache = {Base = base, At = os.clock(), Body = body}
             state.Failures = 0
             pcall(function()
-                if not isfolder('MeowClient') then makefolder('MeowClient') end
-                writefile('MeowClient/cached-loader.lua', body)
-                writefile('MeowClient/cached-loader-source.txt', base)
+                if not isfolder('CryonicClient') then makefolder('CryonicClient') end
+                writefile('CryonicClient/cached-loader.lua', body)
+                writefile('CryonicClient/cached-loader-source.txt', base)
             end)
             break
         end
@@ -110,7 +110,7 @@ if not body then
         state.Next = os.clock() + (rateLimited and 15 * 2 ^ (state.Failures - 1) or attempt * 5)
         -- A complete installed cache can still launch while the host is unavailable.
         local cached, saved = pcall(function()
-            if readfile('MeowClient/cached-loader-source.txt') == base then return readfile('MeowClient/cached-loader.lua') end
+            if readfile('CryonicClient/cached-loader-source.txt') == base then return readfile('CryonicClient/cached-loader.lua') end
         end)
         if cached and type(saved) == 'string' and saved ~= '' and loadstring(saved, 'MeowClient cached loader') then
             body = saved
