@@ -75303,3 +75303,186 @@ run(function()
 		Tooltip = 'Logs every frame hitch with the calls that were running. Read shared.CryonicStutterLog'
 	})
 end)
+
+--@aether-file Utility/StunDisabler.lua
+-- Ported from upstream Meow's StunDisabler. The upstream module called
+-- entitylib.Targets(), which only exists in upstream's newer entity library and does
+-- not exist here, so the target check is replaced with the equivalent local scan this
+-- build actually has.
+run(function()
+	local StunDisabler
+	local AntiLasso, Chance, TargetOnly, AntiEffect, Dizzy, Fear, Vignettes
+	local Trap, Landmines, Teleport, Portals
+	local connections, anchored = {}, {}
+	local generation = 0
+	local originalGet, installedGet, vignetteController, vignetteValue
+	local vignetteSaved = false
+	local installed = false
+	local random = Random.new()
+
+	local function own(connection)
+		table.insert(connections, connection)
+		return connection
+	end
+
+	local function release(root, accessory)
+		local entry = anchored[root]
+		if entry and (not accessory or entry.Accessory == accessory) then
+			anchored[root] = nil
+			if root.Parent then root.Anchored = entry.WasAnchored end
+		end
+	end
+
+	local function cleanup()
+		generation += 1
+		installed = false
+		for _, connection in connections do
+			if connection.Disconnect then connection:Disconnect() else connection:Destroy() end
+		end
+		table.clear(connections)
+		if installedGet and bedwars.Client.Get == installedGet then bedwars.Client.Get = originalGet end
+		originalGet, installedGet = nil, nil
+		if vignetteSaved and vignetteController then vignetteController.enableOnScreenEffects = vignetteValue end
+		vignetteController, vignetteValue, vignetteSaved = nil, nil, false
+		for root in anchored do release(root) end
+	end
+
+	-- entitylib.Targets is an upstream-only helper. This build's equivalent is
+	-- AllPosition, which returns the actual entity records for a settings table.
+	local function hasTargetInRange(range)
+		local ok, targets = pcall(function()
+			return entitylib.AllPosition({
+				Range = range or 50,
+				Part = 'RootPart',
+				Players = true
+			})
+		end)
+		return ok and type(targets) == 'table' and #targets > 0
+	end
+
+	local function watchLasso(character, version)
+		own(character.ChildAdded:Connect(function(accessory)
+			if not StunDisabler.Enabled or generation ~= version then return end
+			if not accessory:IsA('Accessory') or not accessory:FindFirstChild('Rope') then return end
+			if random:NextNumber(1, 100) >= Chance.Value then return end
+			if TargetOnly.Enabled and not hasTargetInRange(50) then return end
+			local root = character.PrimaryPart
+			if not root then return end
+			local previous = anchored[root]
+			local wasAnchored = root.Anchored
+			if previous then wasAnchored = previous.WasAnchored end
+			anchored[root] = {Accessory = accessory, WasAnchored = wasAnchored}
+			root.Anchored = true
+			own(accessory.Destroying:Once(function()
+				task.delay(0.5, function()
+					if generation == version then release(root, accessory) end
+				end)
+			end))
+		end))
+	end
+
+	local function removeEffects()
+		if Dizzy.Enabled then runService:UnbindFromRenderStep('dizzy-status') end
+		if Fear.Enabled then runService:UnbindFromRenderStep('werewolf-fear-status') end
+	end
+
+	local function install()
+		cleanup()
+		if not StunDisabler.Enabled then return end
+		installed = true
+		local version = generation
+		if AntiLasso.Enabled then
+			if lplr.Character then watchLasso(lplr.Character, version) end
+			own(lplr.CharacterAdded:Connect(function(character)
+				-- Release the old character before installing the replacement's listener.
+				for root in anchored do release(root) end
+				task.delay(1, function()
+					if StunDisabler.Enabled and generation == version and lplr.Character == character then
+						watchLasso(character, version)
+					end
+				end)
+			end))
+		end
+		if AntiEffect.Enabled then
+			removeEffects()
+			-- Same capability-dependent event path as the reference implementation.
+			local canDebug = type(debug.getupvalue) == 'function'
+			if canDebug and Vignettes.Enabled then
+				local controller = bedwars.VignetteController
+				if controller then
+					vignetteController, vignetteValue, vignetteSaved = controller, controller.enableOnScreenEffects, true
+					controller.enableOnScreenEffects = false
+					if type(controller.destroyAllVignettes) == 'function' then pcall(controller.destroyAllVignettes, controller) end
+				end
+			end
+			local event = canDebug and bedwars.SyncEvents and bedwars.SyncEvents.StatusEffectAdded
+			if event then
+				own(event:setPriority(1000):connect(function(data)
+					if data and StunDisabler.Enabled and generation == version and data.entityInstance == lplr.Character then
+						if Dizzy.Enabled and data.statusEffect == 'dizzy' then runService:UnbindFromRenderStep('dizzy-status') end
+						if Fear.Enabled and data.statusEffect == 'werewolf_fear' then runService:UnbindFromRenderStep('werewolf-fear-status') end
+					end
+				end))
+			else
+				local function watchEffects(character)
+					if not character then return end
+					for _, row in {
+						{'StatusEffect_dizzy', Dizzy, 'dizzy-status'},
+						{'StatusEffect_werewolf_fear', Fear, 'werewolf-fear-status'}
+					} do
+						if row[2].Enabled then
+							own(character:GetAttributeChangedSignal(row[1]):Connect(function()
+								task.defer(function()
+									if StunDisabler.Enabled and generation == version then runService:UnbindFromRenderStep(row[3]) end
+								end)
+							end))
+						end
+					end
+				end
+				if lplr.Character then watchEffects(lplr.Character) end
+				own(lplr.CharacterAdded:Connect(watchEffects))
+			end
+		end
+		if Trap.Enabled and type(debug.getupvalue) == 'function' then
+			originalGet = bedwars.Client.Get
+			local previousGet = originalGet
+			installedGet = function(self, name, ...)
+				if installed and StunDisabler.Enabled and generation == version and Trap.Enabled and (
+					name == 'TriggerInvisibleLandmine' and Landmines.Enabled
+					or name == 'StepOnTeleportBlock' and Teleport.Enabled
+					or name == 'StepOnVoidPortal' and Portals.Enabled
+				) then return {SendToServer = function() end} end
+				return previousGet(self, name, ...)
+			end
+			bedwars.Client.Get = installedGet
+		end
+	end
+
+	StunDisabler = vape.Categories.Utility:CreateModule({
+		Name = 'StunDisabler',
+		Tooltip = 'Stops lassos, debuffs and traps from taking control of you',
+		Function = function(enabled)
+			if enabled then StunDisabler:Clean(cleanup) install() else cleanup() end
+		end
+	})
+	local function changed()
+		for _, pair in {{AntiLasso, {Chance, TargetOnly}}, {AntiEffect, {Dizzy, Fear, Vignettes}}, {Trap, {Landmines, Teleport, Portals}}} do
+			if pair[1] then
+				for _, option in pair[2] do if option.Object then option.Object.Visible = pair[1].Enabled end end
+			end
+		end
+		if StunDisabler.Enabled then install() end
+	end
+	AntiLasso = StunDisabler:CreateToggle({Name = 'Anti lasso', Default = true, Function = changed})
+	Chance = StunDisabler:CreateSlider({Name = 'Chance', Min = 0, Max = 100, Default = 100, Suffix = '%', Darker = true})
+	TargetOnly = StunDisabler:CreateToggle({Name = 'Only when targeting', Darker = true})
+	AntiEffect = StunDisabler:CreateToggle({Name = 'Anti effect', Default = true, Function = changed})
+	Dizzy = StunDisabler:CreateToggle({Name = 'Dizzy', Default = true, Darker = true, Function = changed})
+	Fear = StunDisabler:CreateToggle({Name = 'Werewolf fear', Default = true, Darker = true, Function = changed})
+	Vignettes = StunDisabler:CreateToggle({Name = 'Vignettes', Default = true, Darker = true, Function = changed})
+	Trap = StunDisabler:CreateToggle({Name = 'Trap disabler', Default = true, Function = changed})
+	Landmines = StunDisabler:CreateToggle({Name = 'Landmines', Default = true, Darker = true})
+	Teleport = StunDisabler:CreateToggle({Name = 'Teleport blocks', Darker = true})
+	Portals = StunDisabler:CreateToggle({Name = 'Void portals', Darker = true})
+	vape:Clean(cleanup)
+end)
