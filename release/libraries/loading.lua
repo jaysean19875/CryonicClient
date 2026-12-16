@@ -3,7 +3,7 @@ return function(source)
 	local loading = {Active = true, Progress = 0, Shown = 0, Stages = {}, Packs = {}, Sources = {}}
 	local weights = {files = 0.15, sources = 0.2, gui = 0.1, modules = 0.5, config = 0.05}
 	local gui, fill, logo, background, connection, center, limit, status, fallbackLogo
-	local introBackdrop, introCorner
+	local introBackdrop, introCorner, introFill
 	local started = os.clock()
 	local services = game:GetService('RunService')
 
@@ -99,7 +99,8 @@ return function(source)
 		local opacity = self.FadeAt and (self.FadeFrom or 1) * math.clamp(1 - (now - self.FadeAt) / 0.25, 0, 1) or math.clamp((now - started) / 0.35, 0, 1)
 		self.Opacity = opacity
 		if background then background.BackgroundTransparency = 1 - opacity * 0.7 end
-		if introBackdrop then introBackdrop.ImageTransparency = 1 - opacity * 0.65 end
+		if introBackdrop then introBackdrop.ImageTransparency = 1 - opacity * 0.85 end
+		if introFill then introFill.ImageTransparency = 1 - opacity * 0.45 end
 		if introCorner then introCorner.ImageTransparency = 1 - opacity end
 		if logo then logo.ImageTransparency = 1 - opacity end
 		if fallbackLogo then fallbackLogo.TextTransparency = 1 - opacity end
@@ -170,22 +171,42 @@ return function(source)
 		background.BackgroundTransparency = 1
 		background.Parent = gui
 
-		-- Blurred backdrop: the intro art, scaled to cover the screen and blurred,
-		-- exactly like the previous intro's look. Kept behind the centre logo so
-		-- the layout below is unchanged.
+		-- Blurred backdrop: the intro art kept whole and centred behind the logo.
+		-- ScaleType.Fit with a matching aspect keeps the whole character visible
+		-- instead of cropping her to a screen-filling zoom. A soft blurred copy of
+		-- the same art fills the remaining edges so the screen has no hard border.
 		if introImage ~= '' then
+			local fill = Instance.new('ImageLabel')
+			fill.Name = 'IntroBackdropFill'
+			fill.BackgroundTransparency = 1
+			fill.Image = introImage
+			fill.ScaleType = Enum.ScaleType.Crop
+			fill.Size = UDim2.fromScale(1, 1)
+			fill.ImageTransparency = 0.55
+			fill.Parent = background
+			fill.ZIndex = 0
+
 			local backdrop = Instance.new('ImageLabel')
 			backdrop.Name = 'IntroBackdrop'
 			backdrop.BackgroundTransparency = 1
 			backdrop.Image = introImage
-			backdrop.ScaleType = Enum.ScaleType.Crop
-			backdrop.Size = UDim2.fromScale(1, 1)
-			backdrop.ImageTransparency = 0.35
+			backdrop.ScaleType = Enum.ScaleType.Fit
+			backdrop.AnchorPoint = Vector2.new(0.5, 0.5)
+			backdrop.Position = UDim2.fromScale(0.5, 0.5)
+			backdrop.Size = UDim2.fromScale(0.78, 0.78)
+			backdrop.ImageTransparency = 0.15
 			backdrop.Parent = background
+			backdrop.ZIndex = 1
+
+			local aspect = Instance.new('UIAspectRatioConstraint')
+			aspect.AspectRatio = 1
+			aspect.Parent = backdrop
+
 			local blur = Instance.new('BlurEffect')
-			blur.Size = 26
-			blur.Parent = backdrop
+			blur.Size = 42
+			blur.Parent = fill
 			introBackdrop = backdrop
+			introFill = fill
 		end
 
 		-- Top-right corner art, soft-edged mask baked into the PNG.
