@@ -2,13 +2,23 @@
   "version": 1,
   "entries": [
     {
-      "title": "Cryonic · HitBoxes, Text GUI and aim fixes",
+      "title": "Cryonic · StunDisabler",
+      "date": "2026-12-16",
+      "items": [
+        "Added StunDisabler to Utility: stops lassos, debuffs and traps from taking control of you.",
+        "Anti lasso, with Chance and Only when targeting. Anti effect covers Dizzy, Werewolf fear and Vignettes. Trap disabler covers Landmines, Teleport blocks and Void portals.",
+        "The target check uses this build's own entity query, since the upstream helper it was written against is not present here and would have thrown."
+      ]
+    },
+    {
+      "title": "Cryonic · Per-frame cost and aim fixes",
       "date": "2026-12-14",
       "items": [
+        "Every ESP render loop recomputed its screen projection for every tracked entity on every frame, even when the camera had not moved. ItemESP, GeneratorESP, BeehiveESP, CropESP, CrateESP, CollectableESP and TeamUpgrades now skip that work when the view is unchanged.",
+        "Modules that display distance text get a slow forced refresh instead, so the readout still updates while you move.",
         "HitBoxes now enlarges the part the server hit test actually reads. The old version edited a function that no longer exists in the game library and listened for an event that was never fired, so both modes silently did nothing.",
         "Fixed the menu freezing when two or more features of the same kit were enabled with the Text GUI open. Rebuilds are now coalesced into a single pass instead of nesting.",
         "ProjectileAimbot no longer refuses to aim at a moving target. A pending position update was treated as an unaimable target and the solver returned nothing, so shots at strafing or running players missed.",
-        "TrapESP only recomputes label positions when the camera or viewport actually changes, with a slow forced refresh.",
         "Kits that detect their own kit now idle at a slower rate while a different kit is equipped, instead of waking every frame to compare the kit name.",
         "Removed the unused World/Schematica block, which registered nothing and could never appear in the menu.",
         "Added an Animation speed slider under Settings, GUI."
@@ -31,29 +41,67 @@
         "A module that fails during startup is now reported on screen and recorded, instead of only warning to a console you may not be watching.",
         "The sword remotes are resolved with retries at load and on respawn, so a slow game load can no longer leave Killaura swinging at nothing for the rest of the session.",
         "Fixed the projectile solver returning a position in the travel time slot, which threw inside a pcall and made the aimbot drop every target.",
-        "Profiles are pinned to Zoe and recovered from the release seed if missing, on every Bedwars place ID."
+        "Profiles are pinned to Zoe and recovered from the release seed if missing, on every Bedwars place ID.",
+        "Profile seeding moved into the installer branch that actually runs, and loadstring pins the profile before the GUI loads."
       ]
     },
     {
-      "title": "Cryonic · Nuker and profiles",
+      "title": "Cryonic · Nuker and ProjectileAimbot",
       "date": "2026-12-10",
       "items": [
         "Nuker range corrected to 1 to 15 studs and enforced in every path that could widen it.",
-        "ProjectileAimbot caches its trajectory solve between frames so it no longer rescans every entity on every frame.",
-        "Profile seeding moved into the installer branch that actually runs, and loadstring pins the profile before the GUI loads."
+        "Nuker break rate restored as the limiter, with one bed broken per pass.",
+        "Killaura: hit spacing override and hit debug.",
+        "ProjectileAimbot caches its trajectory solve between frames so it no longer rescans every entity on every frame."
+      ]
+    },
+    {
+      "title": "Cryonic · Killaura multi-target and hit budget",
+      "date": "2026-12-09",
+      "items": [
+        "Killaura Max Targets above 1 now actually sends every target instead of only the first.",
+        "Killaura round robins targets across the server's hit budget, with a deterministic, identity-based ordering.",
+        "Killaura reverted to the version before the multi-target work where the round robin misordered targets.",
+        "Stutter watch: logs every frame hitch with the calls that were running, readable from shared.CryonicStutterLog.",
+        "ProjectileAimbot travel-time fix, and the second bad return path in the trajectory solver corrected.",
+        "Profile recovery when the GUI points at a profile with no file, plus seeding across every Bedwars place ID."
       ]
     },
     {
       "title": "Cryonic · Rebrand and core fixes",
       "date": "2026-12-08",
       "items": [
-        "Rebranded to Cryonic with a new logo, window title, notifications and loading screen.",
+        "Rebranded to Cryonic with a new wordmark logo, window title, notifications and loading screen.",
+        "Loader and repo URLs pointed at the renamed CryonicClient repo.",
         "Killaura: removed the accumulated attack deadline drift that froze the module mid-fight, and the busy-wait that stuttered the game.",
-        "Killaura: hit registration raised and reach unclamped so the configured attack range applies.",
-        "Killaura: duplicate backup hits removed, so a hit is never sent twice.",
-        "Nuker added, breaking every enemy bed in range without aiming or walking to them.",
-        "AutoHannah fixed, having previously never fired.",
-        "AutoMatchDodge can no longer re-enable itself from saved state."
+        "Killaura: Max raised to 36 hits with no client-side throttle left, hit registration raised and reach unclamped so the configured attack range applies.",
+        "Killaura: duplicate backup hits removed, so a hit is never sent twice; target starvation from cooldown skip fixed and Max made the default.",
+        "Nuker added, breaking enemy beds in range without aiming or walking to them, with real break cells resolved and no tool swapping.",
+        "AutoHannah fixed: the execute threshold no longer reads data this build never populates, so it fires instead of throwing every tick.",
+        "AutoHannah range window set to 5-18 studs, per-bed Nuker cooldown, and a profiler toggle.",
+        "AutoMatchDodge can no longer re-enable itself from saved state, and only arms on an explicit click.",
+        "Fixed stale local cache serving old modules, and a periodic hitch from the AutoWin pathfinder."
+      ]
+    },
+    {
+      "title": "Cryonic · Early fixes after the fork",
+      "date": "2026-12-07",
+      "items": [
+        "Added Nuker, fixed fork loader fallbacks so the loader can never silently serve upstream code, and patched delays and state bugs.",
+        "Fixed Killaura NextHit deadline drift and repointed the loader at this fork.",
+        "Fixed frame stutter by removing a CPU busy-wait and a 33Hz poll.",
+        "AutoHannah: fixed the target gate, prompt detection and poll rate, and stopped a per-frame CollectionService query.",
+        "Fixed nil BalanceFile crashes.",
+        "Resynced download bundles and hashes so verification passes, and synced the embedded bootstrap copies.",
+        "Cache invalidation hardened and per-frame Nuker polling removed."
+      ]
+    },
+    {
+      "title": "Cryonic · Forked from Meow",
+      "date": "2026-12-06",
+      "items": [
+        "Forked Meow into Cryonic and repointed the loader at this fork.",
+        "Bundled startup downloads and improved rate-limit recovery."
       ]
     }
   ]
